@@ -1,0 +1,2231 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Интерактивный прототип - МКОУ «Дубовская СШ № 1» (ЛР № 6)</title>
+  <style>
+    :root {
+      --bg-app: #EEF2F7;
+      --bg-surface: #FFFFFF;
+      --bg-subtle: #F8FAFC;
+      --bg-muted: #F1F5F9;
+      --border: #CBD5E1;
+      --border-strong: #94A3B8;
+      --text-main: #0F172A;
+      --text-secondary: #334155;
+      --text-muted: #475569;
+      --primary: #1B4B8A;
+      --primary-hover: #143A6B;
+      --primary-soft: #E8F0FE;
+      --success: #15803D;
+      --success-bg: #DCFCE7;
+      --warning: #9A3412;
+      --warning-bg: #FEF3C7;
+      --danger: #B91C1C;
+      --danger-bg: #FEE2E2;
+      --focus-ring: #2563EB;
+      --radius: 8px;
+      --radius-sm: 6px;
+      --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.06);
+      --shadow-md: 0 6px 20px rgba(15, 23, 42, 0.12);
+      --font-base: "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif;
+      --scale: 1;
+    }
+
+    body.gost-mode {
+      --bg-surface: #FFFFFF;
+      --bg-subtle: #FFFFFF;
+      --bg-muted: #F3F4F6;
+      --border: #000000;
+      --border-strong: #000000;
+      --text-main: #000000;
+      --text-secondary: #000000;
+      --text-muted: #111827;
+      --primary: #000000;
+      --primary-hover: #1F2937;
+      --primary-soft: #E5E7EB;
+      --scale: 1.15;
+    }
+
+    * { box-sizing: border-box; min-width: 0; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      font-family: var(--font-base);
+      background: var(--bg-app);
+      color: var(--text-main);
+      font-size: calc(14px * var(--scale));
+      line-height: 1.45;
+      overflow-x: hidden;
+    }
+
+    a { color: var(--primary); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    button, input, select, textarea { font-family: inherit; font-size: inherit; }
+    button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible {
+      outline: 3px solid var(--focus-ring);
+      outline-offset: 2px;
+    }
+
+    /* Prototype shell bar */
+    .proto-bar {
+      position: sticky;
+      top: 0;
+      z-index: 1000;
+      background: #0F172A;
+      color: #F8FAFC;
+      padding: 8px 16px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 12px;
+      border-bottom: 1px solid #334155;
+    }
+    body.embed-mode .proto-bar { display: none; }
+    body.embed-mode { background: #FFFFFF; }
+    body.embed-mode .stage { display: block; padding: 0; }
+    body.embed-mode .device-frame { border: none; box-shadow: none; border-radius: 0; margin: 0; }
+
+    .proto-group {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+    }
+    .proto-title {
+      font-weight: 700;
+      color: #93C5FD;
+      margin-right: 6px;
+    }
+    .proto-btn {
+      background: #1E293B;
+      color: #E2E8F0;
+      border: 1px solid #334155;
+      padding: 5px 10px;
+      border-radius: 5px;
+      cursor: pointer;
+      font-size: 12px;
+      font-weight: 500;
+    }
+    .proto-btn:hover { background: #334155; }
+    .proto-btn.active {
+      background: #2563EB;
+      border-color: #3B82F6;
+      color: #FFFFFF;
+    }
+    .proto-badge {
+      background: #1E293B;
+      border: 1px solid #475569;
+      padding: 4px 8px;
+      border-radius: 4px;
+      font-family: Consolas, monospace;
+      font-size: 11px;
+      color: #E2E8F0;
+    }
+
+    /* Scenario banner */
+    .scenario-strip {
+      background: #EFF6FF;
+      border-bottom: 1px solid #BFDBFE;
+      color: #1E3A8A;
+      padding: 8px 16px;
+      font-size: 13px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    body.embed-mode .scenario-strip { display: none; }
+
+    .stage {
+      display: flex;
+      justify-content: center;
+      padding: 20px 16px 40px;
+    }
+
+    .device-frame {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-strong);
+      border-radius: 12px;
+      box-shadow: var(--shadow-md);
+      overflow: hidden;
+      width: 1280px;
+      max-width: 100%;
+      min-height: 760px;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      transition: width 0.2s ease;
+    }
+    .device-frame.mobile {
+      width: 360px;
+      min-height: 780px;
+    }
+
+    /* Site layout inside frame */
+    .gost-strip {
+      background: #F1F5F9;
+      border-bottom: 1px solid var(--border);
+      padding: 6px 14px;
+      font-size: 11.5px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      color: var(--text-secondary);
+    }
+    .device-frame.mobile .gost-extra { display: none; }
+    .gost-btn {
+      background: transparent;
+      border: 1px solid var(--border-strong);
+      color: var(--text-main);
+      border-radius: 4px;
+      padding: 3px 8px;
+      font-size: 11.5px;
+      cursor: pointer;
+      font-weight: 600;
+    }
+    .gost-btn:hover { background: var(--bg-muted); }
+
+    .site-header {
+      background: var(--bg-surface);
+      border-bottom: 2px solid var(--primary);
+      padding: 10px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .device-frame.mobile .site-header {
+      padding: 8px 10px;
+      gap: 6px;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      cursor: pointer;
+      background: none;
+      border: none;
+      padding: 0;
+      text-align: left;
+      color: var(--text-main);
+      flex: 1;
+      min-width: 0;
+    }
+    .brand-mark {
+      width: 34px;
+      height: 34px;
+      border-radius: 8px;
+      background: var(--primary);
+      color: #FFFFFF;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 700;
+      font-size: 13px;
+      flex-shrink: 0;
+    }
+    .brand-title {
+      font-weight: 700;
+      font-size: 14px;
+      line-height: 1.2;
+    }
+    .device-frame.mobile .brand-title {
+      font-size: 12.5px;
+    }
+    .brand-sub {
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+    .device-frame.mobile .brand-sub {
+      font-size: 10px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .desktop-nav {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      flex-wrap: wrap;
+    }
+    .device-frame.mobile .desktop-nav,
+    .device-frame.mobile .header-search-desktop { display: none; }
+
+    .mobile-actions { display: none; align-items: center; gap: 6px; }
+    .device-frame.mobile .mobile-actions { display: flex; }
+
+    .nav-item {
+      background: transparent;
+      border: none;
+      padding: 8px 11px;
+      border-radius: var(--radius-sm);
+      color: var(--text-main);
+      font-weight: 600;
+      font-size: 13px;
+      cursor: pointer;
+      min-height: 40px;
+    }
+    .nav-item:hover { background: var(--primary-soft); color: var(--primary); }
+    .nav-item.active { background: var(--primary); color: #FFFFFF; }
+
+    .icon-btn {
+      min-width: 44px;
+      min-height: 44px;
+      border: 1px solid var(--border);
+      background: var(--bg-subtle);
+      border-radius: var(--radius-sm);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--text-main);
+      font-weight: 700;
+      font-size: 11.5px;
+      padding: 0 7px;
+      flex-shrink: 0;
+    }
+    .icon-btn:hover { background: var(--primary-soft); border-color: var(--primary); }
+
+    .header-search-desktop {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .header-search-desktop input {
+      width: 200px;
+      padding: 7px 10px;
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-sm);
+    }
+
+    .site-main {
+      flex: 1;
+      padding: 18px 20px 28px;
+      background: var(--bg-subtle);
+    }
+    .device-frame.mobile .site-main {
+      padding: 12px 12px 76px;
+    }
+
+    /* Breadcrumbs */
+    .breadcrumbs {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-bottom: 10px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-items: center;
+    }
+    .breadcrumbs button {
+      background: none;
+      border: none;
+      padding: 0;
+      color: var(--primary);
+      cursor: pointer;
+      font-size: 12px;
+      text-decoration: underline;
+    }
+
+    h1.page-title {
+      font-size: 22px;
+      margin: 0 0 6px;
+      color: var(--text-main);
+      line-height: 1.25;
+    }
+    .device-frame.mobile h1.page-title { font-size: 19px; }
+    .page-lead {
+      margin: 0 0 14px;
+      color: var(--text-muted);
+      font-size: 13px;
+    }
+
+    /* Components */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      min-height: 44px;
+      padding: 10px 16px;
+      border-radius: var(--radius-sm);
+      font-weight: 600;
+      font-size: 13.5px;
+      cursor: pointer;
+      border: 1px solid transparent;
+      transition: background 0.15s, border-color 0.15s, transform 0.05s;
+      text-align: center;
+    }
+    .btn:active { transform: translateY(1px); }
+    .btn-primary {
+      background: var(--primary);
+      color: #FFFFFF;
+    }
+    .btn-primary:hover { background: var(--primary-hover); }
+    .btn-secondary {
+      background: var(--bg-surface);
+      color: var(--primary);
+      border-color: var(--primary);
+    }
+    .btn-secondary:hover { background: var(--primary-soft); }
+    .btn-outline {
+      background: var(--bg-surface);
+      color: var(--text-main);
+      border-color: var(--border-strong);
+    }
+    .btn-outline:hover { background: var(--bg-muted); }
+    .btn-sm { min-height: 36px; padding: 6px 12px; font-size: 12.5px; }
+    .btn-block { width: 100%; }
+    .btn-disabled, .btn:disabled {
+      background: #E2E8F0;
+      color: #64748B;
+      border-color: #CBD5E1;
+      cursor: not-allowed;
+    }
+
+    .card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px;
+      box-shadow: var(--shadow-sm);
+    }
+    .card-selectable { cursor: pointer; }
+    .card-selectable:hover { border-color: var(--primary); }
+    .card-selected {
+      border: 2px solid var(--primary);
+      background: var(--primary-soft);
+    }
+    .card-disabled {
+      background: var(--bg-muted);
+      border-color: var(--border);
+      color: var(--text-muted);
+      opacity: 0.72;
+      cursor: not-allowed;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px;
+    }
+    .device-frame.mobile .grid-2.responsive-stack {
+      grid-template-columns: 1fr;
+    }
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+    }
+    .device-frame.mobile .grid-3 {
+      grid-template-columns: 1fr;
+    }
+
+    .chip-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 10px;
+    }
+    .chip {
+      min-height: 36px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      border: 1px solid var(--border-strong);
+      background: var(--bg-surface);
+      color: var(--text-main);
+      cursor: pointer;
+      font-size: 12.5px;
+      font-weight: 500;
+    }
+    .chip:hover { border-color: var(--primary); background: var(--primary-soft); }
+    .chip.active {
+      background: var(--primary);
+      color: #FFFFFF;
+      border-color: var(--primary);
+    }
+
+    .tabs {
+      display: flex;
+      border-bottom: 2px solid var(--border);
+      gap: 4px;
+      margin-bottom: 12px;
+    }
+    .tab-btn {
+      background: none;
+      border: none;
+      padding: 10px 14px;
+      font-weight: 600;
+      color: var(--text-muted);
+      cursor: pointer;
+      border-bottom: 3px solid transparent;
+      margin-bottom: -2px;
+      min-height: 44px;
+    }
+    .tab-btn.active {
+      color: var(--primary);
+      border-bottom-color: var(--primary);
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 4px;
+      font-size: 11px;
+      font-weight: 700;
+    }
+    .badge-info { background: var(--primary-soft); color: var(--primary); }
+    .badge-success { background: var(--success-bg); color: var(--success); }
+    .badge-warning { background: var(--warning-bg); color: var(--warning); }
+    .badge-danger { background: var(--danger-bg); color: var(--danger); }
+
+    .alert {
+      border-radius: var(--radius);
+      padding: 12px 14px;
+      border-left: 4px solid;
+      margin-bottom: 12px;
+      font-size: 13px;
+    }
+    .alert-info { background: var(--primary-soft); border-color: var(--primary); color: #1E3A8A; }
+    .alert-success { background: var(--success-bg); border-color: var(--success); color: #14532D; }
+    .alert-warning { background: var(--warning-bg); border-color: #D97706; color: #78350F; }
+    .alert-danger { background: var(--danger-bg); border-color: var(--danger); color: #7F1D1D; }
+
+    /* Form controls */
+    .field { margin-bottom: 12px; }
+    .field label {
+      display: block;
+      font-weight: 600;
+      margin-bottom: 4px;
+      font-size: 13px;
+    }
+    .input {
+      width: 100%;
+      min-height: 44px;
+      padding: 9px 12px;
+      border: 1.5px solid var(--border-strong);
+      border-radius: var(--radius-sm);
+      background: var(--bg-surface);
+      color: var(--text-main);
+    }
+    .input:focus { border-color: var(--primary); outline: none; box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.2); }
+    .input.is-error {
+      border: 2px solid var(--danger);
+      background: #FFF5F5;
+    }
+    .input:disabled {
+      background: #E2E8F0;
+      color: #64748B;
+      cursor: not-allowed;
+    }
+    .field-hint { font-size: 11.5px; color: var(--text-muted); margin-top: 3px; }
+    .field-error { font-size: 12px; color: var(--danger); font-weight: 600; margin-top: 4px; }
+
+    /* Skeleton loader (ST-01) */
+    .skeleton-card {
+      height: 76px;
+      border-radius: var(--radius);
+      background: linear-gradient(90deg, #E2E8F0 25%, #F1F5F9 50%, #E2E8F0 75%);
+      background-size: 200% 100%;
+      animation: shimmer 1.2s infinite;
+      margin-bottom: 10px;
+    }
+    @keyframes shimmer {
+      0% { background-position: 200% 0; }
+      100% { background-position: -200% 0; }
+    }
+
+    /* Footer */
+    .site-footer {
+      background: #0F172A;
+      color: #CBD5E1;
+      padding: 16px 20px;
+      font-size: 12px;
+    }
+    .site-footer a, .site-footer button {
+      color: #93C5FD;
+      background: none;
+      border: none;
+      padding: 0;
+      cursor: pointer;
+      font-size: 12px;
+      text-decoration: underline;
+    }
+    .footer-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 14px;
+    }
+    .device-frame.mobile .footer-grid { grid-template-columns: 1fr; }
+
+    /* Mobile bottom nav */
+    .mobile-bottom-nav {
+      display: none;
+      position: sticky;
+      bottom: 0;
+      background: var(--bg-surface);
+      border-top: 1px solid var(--border);
+      padding: 4px 2px;
+      justify-content: space-around;
+      z-index: 50;
+    }
+    .device-frame.mobile .mobile-bottom-nav { display: flex; }
+    .bottom-nav-btn {
+      background: none;
+      border: none;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+      padding: 4px 6px;
+      font-size: 10.5px;
+      color: var(--text-muted);
+      cursor: pointer;
+      min-width: 58px;
+      min-height: 44px;
+    }
+    .bottom-nav-btn.active { color: var(--primary); font-weight: 700; }
+
+    /* Off-canvas / Modal / Bottom-sheet */
+    .overlay-backdrop {
+      position: absolute;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.55);
+      z-index: 200;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .device-frame.mobile .overlay-backdrop.sheet-mode {
+      align-items: flex-start;
+      padding: 120px 8px 16px;
+    }
+    .modal-box {
+      background: var(--bg-surface);
+      border-radius: 10px;
+      width: 100%;
+      max-width: 620px;
+      max-height: 88vh;
+      overflow-y: auto;
+      box-shadow: var(--shadow-md);
+      padding: 16px;
+    }
+    .device-frame.mobile .overlay-backdrop.sheet-mode .modal-box {
+      border-radius: 12px;
+      max-width: 100%;
+      max-height: 85vh;
+    }
+    .drawer-box {
+      position: absolute;
+      inset: 0 auto 0 0;
+      width: 310px;
+      max-width: 90%;
+      background: var(--bg-surface);
+      z-index: 210;
+      padding: 14px;
+      overflow-y: auto;
+      box-shadow: var(--shadow-md);
+    }
+
+    /* Toast */
+    .toast-box {
+      position: absolute;
+      bottom: 66px;
+      right: 16px;
+      left: 16px;
+      max-width: 420px;
+      margin: 0 auto;
+      background: #0F172A;
+      color: #FFFFFF;
+      padding: 10px 14px;
+      border-radius: 8px;
+      font-size: 13px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      z-index: 300;
+      box-shadow: var(--shadow-md);
+    }
+
+    /* Desktop two-column layout for documents & reception */
+    .two-col-desktop {
+      display: grid;
+      grid-template-columns: 240px 1fr;
+      gap: 16px;
+      align-items: start;
+    }
+    .two-col-equal {
+      display: grid;
+      grid-template-columns: 1fr 1.15fr;
+      gap: 16px;
+      align-items: start;
+    }
+    .device-frame.mobile .two-col-desktop,
+    .device-frame.mobile .two-col-equal {
+      grid-template-columns: 1fr;
+    }
+
+    .sidebar-menu {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 8px;
+    }
+    .sidebar-link {
+      display: block;
+      width: 100%;
+      text-align: left;
+      background: none;
+      border: none;
+      padding: 9px 10px;
+      border-radius: var(--radius-sm);
+      cursor: pointer;
+      color: var(--text-main);
+      font-size: 13px;
+    }
+    .sidebar-link.active {
+      background: var(--primary-soft);
+      color: var(--primary);
+      font-weight: 700;
+    }
+
+    .summary-bar {
+      background: var(--primary);
+      color: #FFFFFF;
+      border-radius: var(--radius);
+      padding: 12px 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin: 12px 0;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Prototype Toolbar -->
+  <div class="proto-bar" id="protoBar">
+    <div class="proto-group">
+      <span class="proto-title">Прототип МКОУ «Дубовская СШ № 1» (ЛР № 6)</span>
+      <button class="proto-btn active" data-section="screens" onclick="setProtoSection('screens')">Экраны (WF-01 - WF-10)</button>
+      <button class="proto-btn" data-section="components" onclick="setProtoSection('components')">Компоненты (C-01 - C-06)</button>
+      <button class="proto-btn" data-section="scenarios" onclick="setProtoSection('scenarios')">3 сценария запуска</button>
+      <button class="proto-btn" data-section="archive" onclick="setProtoSection('archive')">Архив вариантов (А/В/С)</button>
+    </div>
+    <div class="proto-group">
+      <button class="proto-btn" id="btnMob" onclick="setViewport('mobile')">Mobile 360px</button>
+      <button class="proto-btn active" id="btnDesk" onclick="setViewport('desktop')">Desktop 1280px</button>
+      <span class="proto-badge" id="stateBadge">Экран: WF-01 | Состояние: Норма</span>
+    </div>
+  </div>
+
+  <!-- Active scenario guidance bar -->
+  <div class="scenario-strip" id="scenarioStrip" style="display:none;">
+    <div id="scenarioText"></div>
+    <button class="btn btn-outline btn-sm" onclick="exitScenario()">Сбросить сценарий</button>
+  </div>
+
+  <div class="stage">
+    <div class="device-frame" id="deviceFrame">
+      <!-- Content rendered dynamically -->
+    </div>
+  </div>
+
+  <script>
+    // Realistic data strictly aligned with OBJ-01..OBJ-08 and Dictionary L-01..L-15
+    const DATA = {
+      menu: {
+        "2026-11-19": {
+          label: "Чт, 19.11",
+          isWeekend: false,
+          meals: {
+            "Завтрак": [
+              { id: 1, name: "Каша овсяная молочная с маслом", weight: "200 г", price: 48, kcal: 235, bju: "Б: 7 г | Ж: 8 г | У: 34 г", allergens: ["Молоко", "Глютен"] },
+              { id: 2, name: "Булочка с творогом и чай с сахаром", weight: "75 / 200 г", price: 37, kcal: 195, bju: "Б: 6 г | Ж: 5 г | У: 31 г", allergens: ["Молоко", "Глютен"] }
+            ],
+            "Обед": [
+              { id: 3, name: "Борщ со сметаной и зеленью", weight: "250 г", price: 42, kcal: 145, bju: "Б: 4 г | Ж: 5 г | У: 18 г", allergens: ["Молоко"] },
+              { id: 4, name: "Биточки рыбные (минтай) с пюре", weight: "90 / 150 г", price: 64, kcal: 290, bju: "Б: 15 г | Ж: 9 г | У: 36 г", allergens: ["Рыба", "Молоко"] },
+              { id: 5, name: "Котлета куриная паровая с рисом", weight: "90 / 150 г", price: 68, kcal: 310, bju: "Б: 18 г | Ж: 10 г | У: 35 г", allergens: [] },
+              { id: 6, name: "Компот из сухофруктов", weight: "200 мл", price: 18, kcal: 78, bju: "Б: 0 г | Ж: 0 г | У: 19 г", allergens: [] }
+            ],
+            "Полдник": [
+              { id: 7, name: "Запеканка творожная со сгущенкой", weight: "150 г", price: 54, kcal: 260, bju: "Б: 14 г | Ж: 9 г | У: 30 г", allergens: ["Молоко"] }
+            ]
+          }
+        },
+        "2026-11-20": {
+          label: "Пт, 20.11",
+          isWeekend: false,
+          meals: {
+            "Завтрак": [
+              { id: 8, name: "Омлет натуральный запеченный", weight: "180 г", price: 52, kcal: 215, bju: "Б: 13 г | Ж: 14 г | У: 6 г", allergens: ["Молоко"] },
+              { id: 9, name: "Какао на молоке и печенье", weight: "200 / 30 г", price: 32, kcal: 168, bju: "Б: 5 г | Ж: 5 г | У: 25 г", allergens: ["Молоко", "Глютен"] }
+            ],
+            "Обед": [
+              { id: 10, name: "Суп картофельный с фрикадельками", weight: "250 г", price: 46, kcal: 160, bju: "Б: 8 г | Ж: 6 г | У: 18 г", allergens: [] },
+              { id: 11, name: "Гуляш из говядины с гречкой", weight: "90 / 150 г", price: 76, kcal: 325, bju: "Б: 19 г | Ж: 12 г | У: 34 г", allergens: [] }
+            ],
+            "Полдник": [
+              { id: 12, name: "Яблоко свежее и сок персиковый", weight: "150 / 200 г", price: 40, kcal: 130, bju: "Б: 1 г | Ж: 0 г | У: 31 г", allergens: [] }
+            ]
+          }
+        },
+        "2026-11-22": { label: "Вс, 22.11", isWeekend: true, meals: {} },
+        "2026-11-23": {
+          label: "Пн, 23.11",
+          isWeekend: false,
+          meals: {
+            "Завтрак": [
+              { id: 13, name: "Сырники со сметаной", weight: "160 г", price: 58, kcal: 270, bju: "Б: 15 г | Ж: 11 г | У: 28 г", allergens: ["Молоко", "Глютен"] }
+            ],
+            "Обед": [
+              { id: 14, name: "Щи из свежей капусты со сметаной", weight: "250 г", price: 40, kcal: 135, bju: "Б: 4 г | Ж: 5 г | У: 17 г", allergens: ["Молоко"] },
+              { id: 15, name: "Филе трески запеченное с картофелем", weight: "90 / 150 г", price: 72, kcal: 280, bju: "Б: 17 г | Ж: 8 г | У: 33 г", allergens: ["Рыба"] }
+            ],
+            "Полдник": [
+              { id: 16, name: "Ватрушка с повидлом и чай", weight: "100 / 200 г", price: 36, kcal: 210, bju: "Б: 5 г | Ж: 4 г | У: 38 г", allergens: ["Глютен"] }
+            ]
+          }
+        }
+      },
+      teachers: [
+        { id: "T-01", name: "Смирнова Ольга Викторовна", role: "Директор школы", subject: "Управление", category: "Высшая категория", edu: "Высшее, ВГСПУ", exp: "24 года / 20 лет", room: "Каб. 201", hours: "Вт, Чт 14:00 - 17:00", phone: "+7 (84458) 3-12-45", email: "school1-dubovka@volganet.ru" },
+        { id: "T-02", name: "Иванова Мария Петровна", role: "Учитель математики и информатики", subject: "Математика", category: "Высшая категория", edu: "Высшее, ВГСПУ", exp: "18 лет / 16 лет", room: "Каб. 304", hours: "Ср 15:00 - 16:30", phone: "+7 (84458) 3-14-22", email: "ivanova.mp@school1-dubovka.ru" },
+        { id: "T-03", name: "Петров Сергей Владимирович", role: "Учитель физики", subject: "Физика", category: "Первая категория", edu: "Высшее, ВолГУ", exp: "11 лет / 9 лет", room: "Каб. 212", hours: "Пт 14:30 - 16:00", phone: "+7 (84458) 3-14-28", email: "petrov.sv@school1-dubovka.ru" },
+        { id: "T-04", name: "Сидорова Елена Александровна", role: "Учитель истории и обществознания", subject: "История", category: "Высшая категория", edu: "Высшее, ВГСПУ", exp: "15 лет / 15 лет", room: "Каб. 108", hours: "Пн 15:00 - 16:30", phone: "+7 (84458) 3-14-19", email: "sidorova.ea@school1-dubovka.ru" },
+        { id: "T-05", name: "Кузнецова Наталья Игоревна", role: "Учитель начальных классов (3 «Б»)", subject: "Начальные классы", category: "Первая категория", edu: "Высшее, МПГУ", exp: "9 лет / 9 лет", room: "Каб. 104", hours: "Чт 13:30 - 15:00", phone: "+7 (84458) 3-14-15", email: "kuznetsova.ni@school1-dubovka.ru" }
+      ],
+      schedule: {
+        "9А": {
+          "Чт": [
+            { num: 1, time: "08:30 - 09:15", subject: "Алгебра", room: "Каб. 304", teacherId: "T-02", teacher: "Иванова М.П.", sub: false },
+            { num: 2, time: "09:25 - 10:10", subject: "Физика", room: "Каб. 212", teacherId: "T-03", teacher: "Петров С.В.", sub: true, note: "Вместо геометрии" },
+            { num: 3, time: "10:30 - 11:15", subject: "История", room: "Каб. 108", teacherId: "T-04", teacher: "Сидорова Е.А.", sub: false }
+          ],
+          "Пт": [
+            { num: 1, time: "08:30 - 09:15", subject: "Физика", room: "Каб. 212", teacherId: "T-03", teacher: "Петров С.В.", sub: false },
+            { num: 2, time: "09:25 - 10:10", subject: "Алгебра", room: "Каб. 304", teacherId: "T-02", teacher: "Иванова М.П.", sub: false }
+          ]
+        },
+        "3Б": {
+          "Чт": [
+            { num: 1, time: "08:30 - 09:15", subject: "Математика", room: "Каб. 104", teacherId: "T-05", teacher: "Кузнецова Н.И.", sub: false },
+            { num: 2, time: "09:25 - 10:10", subject: "Литературное чтение", room: "Каб. 104", teacherId: "T-05", teacher: "Кузнецова Н.И.", sub: false }
+          ],
+          "Пт": [
+            { num: 1, time: "08:30 - 09:15", subject: "Окружающий мир", room: "Каб. 104", teacherId: "T-05", teacher: "Кузнецова Н.И.", sub: false }
+          ]
+        }
+      },
+      documents: [
+        {
+          id: "DOC-01",
+          title: "Устав МКОУ «Дубовская СШ № 1» (редакция 2025 года)",
+          cat: "Устав и лицензия",
+          order: "Утвержден постановлением № 114 от 18.02.2025",
+          size: "PDF, 1.8 МБ",
+          ecp: true,
+          cert: { owner: "Смирнова Ольга Викторовна (Директор)", serial: "00D8 9F12 77E3 4001 A9C2", valid: "10.01.2025 - 10.01.2027", signedAt: "18.02.2025 14:22 MSK", algo: "ГОСТ Р 34.10-2012" },
+          excerpt: "1.1. Муниципальное казенное общеобразовательное учреждение «Дубовская средняя школа № 1» Дубовского муниципального района Волгоградской области является некоммерческой образовательной организацией..."
+        },
+        {
+          id: "DOC-02",
+          title: "Правила приёма граждан на обучение по программам НОО, ООО и СОО в 1 класс",
+          cat: "Приём в школу",
+          order: "Приказ № 18-ОД от 15.01.2026",
+          size: "PDF, 620 КБ",
+          ecp: true,
+          cert: { owner: "Смирнова Ольга Викторовна (Директор)", serial: "00D8 9F12 77E3 4001 A9C2", valid: "10.01.2025 - 10.01.2027", signedAt: "15.01.2026 11:40 MSK", algo: "ГОСТ Р 34.10-2012" },
+          excerpt: "Приём заявлений в 1 класс для детей, проживающих на закрепленной территории, начинается 1 апреля 2026 года и завершается 30 июня 2026 года. Для не закрепленных детей прием ведется с 6 июля..."
+        },
+        {
+          id: "DOC-03",
+          title: "Положение об организации горячего питания обучающихся и бракеражной комиссии",
+          cat: "Питание",
+          order: "Приказ № 45-ОД от 01.09.2025",
+          size: "PDF, 480 КБ",
+          ecp: true,
+          cert: { owner: "Смирнова Ольга Викторовна (Директор)", serial: "00D8 9F12 77E3 4001 A9C2", valid: "10.01.2025 - 10.01.2027", signedAt: "01.09.2025 09:15 MSK", algo: "ГОСТ Р 34.10-2012" },
+          excerpt: "Горячее питание обучающихся 1-4 классов осуществляется бесплатно за счет бюджетных средств в соответствии с 273-ФЗ. Цикличное 10-дневное меню публикуется в открытом доступе..."
+        },
+        {
+          id: "DOC-04",
+          title: "График проведения весеннего школьного субботника",
+          cat: "Приказы",
+          order: "Информационное письмо от 10.04.2026",
+          size: "PDF, 210 КБ",
+          ecp: false,
+          cert: null,
+          excerpt: "Информационное сообщение о проведении общешкольного благоустройства территории во вторую субботу апреля..."
+        }
+      ],
+      attachedStreets: ["московская", "ленина", "юбилейная", "советская", "первомайская"]
+    };
+
+    const state = {
+      protoSection: "screens",
+      viewport: "desktop",
+      gostMode: false,
+      screen: "WF-01",
+      activeState: "Норма",
+      mobileMenuOpen: false,
+      modalTeacher: null,
+      modalDoc: null,
+      docModalTab: "text",
+      // WF-03 state
+      menuTab: "day",
+      menuGrade: "5-11",
+      menuDate: "2026-11-19",
+      menuMeal: "Обед",
+      allergens: [],
+      menuLoading: false,
+      // WF-04 state
+      schedClass: "9А",
+      schedDay: "Чт",
+      bellsOpen: false,
+      // WF-05 state
+      teacherSearch: "",
+      teacherSubject: "Все",
+      // WF-07 state
+      docSearch: "",
+      docCat: "Все",
+      docOnlyEcp: false,
+      // WF-09 state
+      streetInput: "",
+      streetResult: null,
+      checklist: { passport: true, birth: true, reg: false, benefit: false, med: false },
+      // WF-10 state
+      form: loadDraft(),
+      formErrors: {},
+      formTouched: {},
+      formSending: false,
+      formSuccess: false,
+      // Search IA-15
+      globalQuery: "",
+      // Scenario helper
+      activeScenario: null,
+      // Toast
+      toast: null,
+      toastTimer: null,
+      // Component showcase demo state
+      compDemoLoading: false
+    };
+
+    function loadDraft() {
+      try {
+        const raw = sessionStorage.getItem("dubovka_form_draft");
+        if (raw) return JSON.parse(raw);
+      } catch (e) {}
+      return { name: "", email: "", phone: "", topic: "Организация горячего питания", message: "", consent: false, savedAt: null };
+    }
+
+    function saveDraft() {
+      try {
+        const now = new Date();
+        state.form.savedAt = now.toTimeString().slice(0, 5);
+        sessionStorage.setItem("dubovka_form_draft", JSON.stringify(state.form));
+      } catch (e) {}
+    }
+
+    function clearDraft() {
+      state.form = { name: "", email: "", phone: "", topic: "Организация горячего питания", message: "", consent: false, savedAt: null };
+      state.formErrors = {};
+      state.formTouched = {};
+      try { sessionStorage.removeItem("dubovka_form_draft"); } catch (e) {}
+      render();
+    }
+
+    function showToast(msg) {
+      if (state.toastTimer) clearTimeout(state.toastTimer);
+      state.toast = msg;
+      renderToastOnly();
+      state.toastTimer = setTimeout(() => {
+        state.toast = null;
+        renderToastOnly();
+      }, 4000);
+    }
+
+    function renderToastOnly() {
+      const existing = document.querySelector(".toast-box");
+      if (existing) existing.remove();
+      if (state.toast) {
+        const frame = document.getElementById("deviceFrame");
+        const el = document.createElement("div");
+        el.className = "toast-box";
+        el.innerHTML = `<span>${state.toast}</span><button class="btn btn-sm btn-outline" style="color:#fff;border-color:#64748b;background:transparent;" onclick="closeToast()">Закрыть</button>`;
+        frame.appendChild(el);
+      }
+    }
+    window.closeToast = function() {
+      state.toast = null;
+      if (state.toastTimer) clearTimeout(state.toastTimer);
+      renderToastOnly();
+    };
+
+    function setProtoSection(sec) {
+      state.protoSection = sec;
+      document.querySelectorAll(".proto-btn[data-section]").forEach(b => {
+        b.classList.toggle("active", b.dataset.section === sec);
+      });
+      render();
+    }
+
+    function setViewport(vp) {
+      state.viewport = vp;
+      const frame = document.getElementById("deviceFrame");
+      frame.classList.toggle("mobile", vp === "mobile");
+      document.getElementById("btnMob").classList.toggle("active", vp === "mobile");
+      document.getElementById("btnDesk").classList.toggle("active", vp === "desktop");
+      render();
+    }
+
+    function go(screenId, stateLabel = "Норма") {
+      state.protoSection = "screens";
+      document.querySelectorAll(".proto-btn[data-section]").forEach(b => {
+        b.classList.toggle("active", b.dataset.section === "screens");
+      });
+      state.screen = screenId;
+      state.activeState = stateLabel;
+      state.mobileMenuOpen = false;
+      state.modalTeacher = null;
+      state.modalDoc = null;
+      if (screenId !== "WF-10") state.formSuccess = false;
+      updateBadge();
+      render();
+      const frame = document.getElementById("deviceFrame");
+      frame.scrollTop = 0;
+    }
+
+    function updateBadge() {
+      const badge = document.getElementById("stateBadge");
+      if (badge) badge.textContent = `Экран: ${state.screen} | Состояние: ${state.activeState}`;
+    }
+
+    function toggleGost() {
+      state.gostMode = !state.gostMode;
+      document.body.classList.toggle("gost-mode", state.gostMode);
+      render();
+    }
+
+    // Scenario launcher (Step 8)
+    function startScenario(id) {
+      state.activeScenario = id;
+      const strip = document.getElementById("scenarioStrip");
+      const txt = document.getElementById("scenarioText");
+      strip.style.display = "flex";
+      if (id === "S-01") {
+        setViewport("mobile");
+        state.allergens = [];
+        state.menuDate = "2026-11-19";
+        state.menuMeal = "Обед";
+        state.menuGrade = "5-11";
+        txt.innerHTML = `<strong>Сценарий S-01 (Основной, PP-01 Елена):</strong> 1) Нажмите «Открыть полное меню» на главной -> 2) Включите чип «Без рыбы» -> 3) Проверьте итог и скачайте PDF с ЭЦП (опционально проверьте Вс, 22.11 для состояния ST-05).`;
+        go("WF-01", "Старт S-01");
+      } else if (id === "S-02") {
+        setViewport("desktop");
+        clearDraft();
+        state.formSuccess = false;
+        txt.innerHTML = `<strong>Сценарий S-03 / S-04 (Альтернативный, PP-03 Артём / PP-04 Ольга):</strong> Откройте «Расписание уроков» -> кликните по фамилии учителя (WF-06) и проверьте звонок tel:, либо откройте «Документы школы» -> фильтр «Только с ЭЦП» -> «Просмотр» (WF-08).`;
+        go("WF-01", "Старт S-03/S-04");
+      } else if (id === "S-03") {
+        setViewport("desktop");
+        state.formSuccess = false;
+        state.form = {
+          name: "Ковалёв Михаил Сергеевич",
+          email: "kovalev.m@",
+          phone: "+7 (902) 123-45-67",
+          topic: "Организация горячего питания",
+          message: "Прошу разъяснить порядок подачи заявления на льготное питание для ученика 1 класса.",
+          consent: false,
+          savedAt: "14:32"
+        };
+        state.formErrors = {};
+        state.formTouched = {};
+        txt.innerHTML = `<strong>Сценарий S-02 (Ошибочный / ограниченный, PP-02 Михаил):</strong> 1) Перейдите в «Подать обращение» (WF-10) -> 2) Попробуйте нажать заблокированную кнопку без галочки 152-ФЗ (ST-05) -> 3) Поставьте галочку и отправьте с неверным email (ST-03a с сохранением текста) -> 4) Исправьте email и отправьте (ST-01 -> ST-04).`;
+        go("WF-10", "Старт S-02 (ограничение ST-05)");
+      }
+    }
+
+    function exitScenario() {
+      state.activeScenario = null;
+      document.getElementById("scenarioStrip").style.display = "none";
+      render();
+    }
+
+    function renderHeader() {
+      const navItems = [
+        { id: "WF-01", label: "Главная" },
+        { id: "WF-03", label: "Меню на сегодня" },
+        { id: "WF-04", label: "Расписание" },
+        { id: "WF-09", label: "Поступающим" },
+        { id: "WF-07", label: "Документы школы" },
+        { id: "WF-05", label: "Учителя" },
+        { id: "WF-10", label: "Контакты и приёмная" }
+      ];
+      return `
+        <div class="gost-strip">
+          <span class="gost-extra">Официальный сайт ОО (ст. 29 273-ФЗ) - г. Дубовка, Волгоградская обл.</span>
+          <div style="display:flex;align-items:center;gap:10px;">
+            <button class="gost-btn" onclick="toggleGost()">${state.gostMode ? "Обычная версия" : "Версия для слабовидящих (ГОСТ)"}</button>
+            <a class="gost-extra" href="tel:+78445831245" onclick="event.preventDefault(); showToast('Набор номера в системе: +7 (84458) 3-12-45')">Позвонить в приёмную: +7 (84458) 3-12-45</a>
+          </div>
+        </div>
+        <header class="site-header">
+          <button class="brand" onclick="go('WF-01')">
+            <div class="brand-mark">СШ1</div>
+            <div>
+              <div class="brand-title">МКОУ «Дубовская СШ № 1»</div>
+              <div class="brand-sub">г. Дубовка, ул. Московская, д. 1</div>
+            </div>
+          </button>
+          <nav class="desktop-nav">
+            ${navItems.map(n => `<button class="nav-item ${state.screen === n.id ? "active" : ""}" onclick="go('${n.id}')">${n.label}</button>`).join("")}
+          </nav>
+          <form class="header-search-desktop" onsubmit="event.preventDefault(); runGlobalSearch(this.q.value);">
+            <input type="text" name="q" value="${escapeHtml(state.globalQuery)}" placeholder="Поиск по сайту..." aria-label="Поиск по сайту">
+            <button class="btn btn-outline btn-sm" type="submit">Найти</button>
+          </form>
+          <div class="mobile-actions">
+            <button class="icon-btn" title="Поиск" aria-label="Поиск" onclick="go('IA-15')">Q</button>
+            <button class="icon-btn" title="Позвонить" aria-label="Позвонить" onclick="showToast('Набор номера: +7 (84458) 3-12-45')">Tel</button>
+            <button class="icon-btn" title="Меню разделов" aria-label="Меню разделов" onclick="openMobileMenu()">=</button>
+          </div>
+        </header>
+      `;
+    }
+
+    function renderFooter() {
+      return `
+        <footer class="site-footer">
+          <div class="footer-grid">
+            <div>
+              <strong style="color:#fff;">МКОУ «Дубовская СШ № 1»</strong><br>
+              404002, Волгоградская область, г. Дубовка, ул. Московская, д. 1<br>
+              <a href="tel:+78445831245" onclick="event.preventDefault(); showToast('Вызов приёмной: +7 (84458) 3-12-45')">+7 (84458) 3-12-45</a> |
+              <a href="mailto:school1-dubovka@volganet.ru" onclick="event.preventDefault(); showToast('Открытие почты: school1-dubovka@volganet.ru')">school1-dubovka@volganet.ru</a>
+            </div>
+            <div>
+              <strong style="color:#fff;">Разделы сайта</strong><br>
+              <button onclick="go('WF-03')">Меню на сегодня</button> -
+              <button onclick="go('WF-04')">Расписание уроков</button> -
+              <button onclick="go('WF-07')">Документы школы</button> -
+              <button onclick="go('WF-09')">Приём в 1 класс</button>
+            </div>
+            <div>
+              <strong style="color:#fff;">Правовая информация</strong><br>
+              <button onclick="go('WF-10')">Политика 152-ФЗ и электронная приёмная</button><br>
+              <button onclick="go('IA-17', 'Ошибка 404 (ST-03b)')">Проверка битой ссылки (состояние 404)</button>
+            </div>
+          </div>
+        </footer>
+      `;
+    }
+
+    function renderMobileBottomNav() {
+      const items = [
+        { id: "WF-01", label: "Главная" },
+        { id: "WF-03", label: "Питание" },
+        { id: "WF-04", label: "Уроки" },
+        { id: "WF-05", label: "Учителя" },
+        { id: "WF-10", label: "Приёмная" }
+      ];
+      return `
+        <div class="mobile-bottom-nav">
+          ${items.map(i => `<button class="bottom-nav-btn ${state.screen === i.id ? "active" : ""}" onclick="go('${i.id}')"><span>${i.label}</span></button>`).join("")}
+        </div>
+      `;
+    }
+
+    function openMobileMenu() {
+      state.mobileMenuOpen = true;
+      state.activeState = "Оверлей WF-02";
+      updateBadge();
+      render();
+    }
+
+    function closeMobileMenu() {
+      state.mobileMenuOpen = false;
+      state.activeState = "Норма";
+      updateBadge();
+      render();
+    }
+
+    function renderMobileDrawer() {
+      if (!state.mobileMenuOpen) return "";
+      return `
+        <div class="overlay-backdrop" onclick="if(event.target===this) closeMobileMenu()" style="justify-content:flex-start;padding:0;">
+          <div class="drawer-box">
+            <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--border);padding-bottom:10px;margin-bottom:12px;">
+              <strong>Меню разделов (WF-02)</strong>
+              <button class="icon-btn" onclick="closeMobileMenu()">X</button>
+            </div>
+            <form onsubmit="event.preventDefault(); runGlobalSearch(this.q.value);" style="display:flex;gap:6px;margin-bottom:10px;">
+              <input class="input" type="text" name="q" placeholder="Поиск по сайту...">
+              <button class="btn btn-primary btn-sm" type="submit">OK</button>
+            </form>
+            <button class="btn btn-outline btn-block btn-sm" style="margin-bottom:12px;" onclick="toggleGost()">${state.gostMode ? "Обычная версия" : "Версия для слабовидящих (ГОСТ)"}</button>
+
+            <div style="font-size:11px;font-weight:700;color:var(--text-muted);text-transform:uppercase;margin:8px 0 4px;">Родителям и ученикам (GR-01)</div>
+            <button class="sidebar-link" onclick="go('WF-03')">Меню на сегодня</button>
+            <button class="sidebar-link" onclick="go('WF-04')">Расписание уроков и звонков</button>
+            <button class="sidebar-link" onclick="go('WF-05')">Учителя и руководство</button>
+
+            <div style="font-size:11px;font-weight:700;color:var(--text-muted);text-transform:uppercase;margin:10px 0 4px;">Поступающим (GR-02)</div>
+            <button class="sidebar-link" onclick="go('WF-09')">Приём в 1 класс</button>
+
+            <div style="font-size:11px;font-weight:700;color:var(--text-muted);text-transform:uppercase;margin:10px 0 4px;">Сведения об ОО (GR-03)</div>
+            <button class="sidebar-link" onclick="go('WF-07')">Документы школы (с ЭЦП)</button>
+
+            <div style="font-size:11px;font-weight:700;color:var(--text-muted);text-transform:uppercase;margin:10px 0 4px;">Контакты и приёмная (GR-04)</div>
+            <button class="sidebar-link" onclick="go('WF-10')">Контакты и подать обращение</button>
+
+            <hr style="border:none;border-top:1px solid var(--border);margin:12px 0;">
+            <a class="btn btn-outline btn-block" style="margin-bottom:8px;" href="tel:+78445831245" onclick="event.preventDefault(); showToast('Набор номера: +7 (84458) 3-12-45')">Позвонить в приёмную</a>
+            <button class="btn btn-primary btn-block" onclick="go('WF-10')">Подать обращение</button>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderWF01() {
+      return `
+        <div class="card" style="border-left:4px solid var(--primary); margin-bottom:14px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:8px;">
+            <div>
+              <span class="badge badge-info">Четверг, 19 ноября 2026</span>
+              <h2 style="margin:6px 0 2px;font-size:18px;">Меню на сегодня (Пищеблок, корп. А)</h2>
+            </div>
+            <span class="badge badge-success">Горячее питание: 1-4 кл. бесплатно</span>
+          </div>
+          <p style="margin:4px 0 10px;color:var(--text-secondary);">
+            <strong>Завтрак:</strong> Каша овсяная молочная, булочка с творогом (85 руб.).<br>
+            <strong>Обед:</strong> Борщ со сметаной, биточки рыбные с пюре или котлета куриная с рисом, компот (от 110 руб., 525 ккал).
+          </p>
+          <button class="btn btn-primary" onclick="go('WF-03')">Открыть полное меню</button>
+        </div>
+
+        <h2 style="font-size:16px;margin:14px 0 8px;">Быстрые сервисы</h2>
+        <div class="grid-2" style="margin-bottom:14px;">
+          <div class="card card-selectable" onclick="go('WF-04')">
+            <div style="font-weight:700;margin-bottom:4px;">Расписание уроков</div>
+            <div style="font-size:12.5px;color:var(--text-muted);">1-11 классы, звонки и замены</div>
+          </div>
+          <div class="card card-selectable" onclick="go('WF-09')">
+            <div style="font-weight:700;margin-bottom:4px;">Приём в 1 класс</div>
+            <div style="font-size:12.5px;color:var(--text-muted);">Свободно 14 мест - проверка адреса</div>
+          </div>
+          <div class="card card-selectable" onclick="go('WF-05')">
+            <div style="font-weight:700;margin-bottom:4px;">Учителя и руководство</div>
+            <div style="font-size:12.5px;color:var(--text-muted);">Кабинеты, часы консультаций, tel:</div>
+          </div>
+          <div class="card card-selectable" onclick="go('WF-07')">
+            <div style="font-weight:700;margin-bottom:4px;">Документы школы</div>
+            <div style="font-size:12.5px;color:var(--text-muted);">Устав, акты, проверка ЭЦП</div>
+          </div>
+        </div>
+
+        <div class="card" style="background:var(--primary-soft);border-color:#BFDBFE;margin-bottom:14px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
+          <div>
+            <strong>Электронная приёмная директора</strong>
+            <div style="font-size:12.5px;color:var(--text-secondary);">Официальное обращение по 59-ФЗ с сохранением черновика и регистрационным номером.</div>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <a class="btn btn-outline btn-sm" href="tel:+78445831245" onclick="event.preventDefault(); showToast('Набор: +7 (84458) 3-12-45')">Позвонить в приёмную</a>
+            <button class="btn btn-primary btn-sm" onclick="go('WF-10')">Подать обращение</button>
+          </div>
+        </div>
+
+        <h2 style="font-size:16px;margin:14px 0 8px;">Новости и объявления</h2>
+        <div class="grid-2 responsive-stack">
+          <div class="card">
+            <span class="badge badge-info">16 ноября 2026</span>
+            <h3 style="font-size:15px;margin:6px 0 4px;">Итоги муниципального этапа олимпиады по математике</h3>
+            <p style="font-size:12.5px;color:var(--text-muted);margin:0;">Учащиеся 9 «А» и 11 «А» классов заняли три призовых места. Поздравляем ребят и педагогов!</p>
+          </div>
+          <div class="card">
+            <span class="badge badge-warning">Объявление</span>
+            <h3 style="font-size:15px;margin:6px 0 4px;">График родительских собраний в ноябре</h3>
+            <p style="font-size:12.5px;color:var(--text-muted);margin:0;">Собрания для 1-4 классов пройдут 25 ноября в 18:00, для 5-11 классов - 26 ноября в 18:00.</p>
+          </div>
+        </div>
+      `;
+    }
+
+    function selectMenuDate(d) {
+      state.menuDate = d;
+      const dayObj = DATA.menu[d];
+      if (dayObj && dayObj.isWeekend) {
+        state.activeState = "ST-05 Ограничение (Выходной)";
+        updateBadge();
+        render();
+      } else {
+        state.menuLoading = true;
+        state.activeState = "ST-01 Загрузка (Skeleton)";
+        updateBadge();
+        render();
+        setTimeout(() => {
+          state.menuLoading = false;
+          state.activeState = "Норма";
+          updateBadge();
+          render();
+        }, 320);
+      }
+    }
+
+    function toggleAllergen(al) {
+      const idx = state.allergens.indexOf(al);
+      if (idx >= 0) state.allergens.splice(idx, 1);
+      else state.allergens.push(al);
+      render();
+    }
+
+    function renderWF03() {
+      const dayObj = DATA.menu[state.menuDate];
+      let content = "";
+
+      if (state.menuTab === "info") {
+        content = `
+          <div class="card">
+            <h3 style="margin-top:0;">График питания и льготы (Постановление № 45-ОД)</h3>
+            <p><strong>Завтрак (1-4 классы):</strong> 09:15 - 09:35 (бесплатно за счет федерального и регионального бюджетов).</p>
+            <p><strong>Обед (5-11 классы):</strong> 11:15 - 11:35 и 12:20 - 12:40.</p>
+            <p><strong>Поставщик питания:</strong> ООО «Комбинат школьного питания Дубовский», телефон горячей линии: <a href="tel:+78445831410" onclick="event.preventDefault(); showToast('Набор горячей линии: +7 (84458) 3-14-10')">+7 (84458) 3-14-10</a>.</p>
+            <button class="btn btn-secondary btn-sm" onclick="state.menuTab='day';render();">Вернуться к меню дня</button>
+          </div>
+        `;
+      } else if (state.menuLoading) {
+        content = `<div class="skeleton-card"></div><div class="skeleton-card"></div><div class="skeleton-card"></div>`;
+      } else if (dayObj.isWeekend) {
+        content = `
+          <div class="card" style="text-align:center;padding:24px 16px;">
+            <span class="badge badge-warning" style="margin-bottom:8px;">ST-05: Столовая закрыта</span>
+            <h2 style="margin:6px 0;">В воскресенье столовая не работает</h2>
+            <p style="color:var(--text-muted);max-width:440px;margin:0 auto 14px;">Горячее питание в МКОУ «Дубовская СШ № 1» предоставляется в учебные дни с понедельника по пятницу.</p>
+            <button class="btn btn-primary" onclick="selectMenuDate('2026-11-23')">Перейти к меню на понедельник (23.11)</button>
+          </div>
+        `;
+      } else {
+        const dishes = dayObj.meals[state.menuMeal] || [];
+        const visible = [];
+        let hiddenCount = 0;
+        dishes.forEach(d => {
+          const hit = d.allergens.some(a => state.allergens.includes(a));
+          if (hit) hiddenCount++;
+          else visible.push(d);
+        });
+        const totalPrice = visible.reduce((s, d) => s + d.price, 0);
+        const totalKcal = visible.reduce((s, d) => s + d.kcal, 0);
+
+        content = `
+          <div style="margin-bottom:8px;font-size:12px;font-weight:700;color:var(--text-muted);">ПРИЁМ ПИЩИ</div>
+          <div class="chip-row">
+            ${["Завтрак", "Обед", "Полдник"].map(m => `<button class="chip ${state.menuMeal === m ? "active" : ""}" onclick="state.menuMeal='${m}';render();">${m}</button>`).join("")}
+          </div>
+
+          <div style="margin-bottom:6px;font-size:12px;font-weight:700;color:var(--text-muted);">ФИЛЬТР АЛЛЕРГЕНОВ (СКРЫТЬ БЛЮДА С АЛЛЕРГЕНОМ)</div>
+          <div class="chip-row">
+            ${[["Рыба","Без рыбы"], ["Молоко","Без молока"], ["Глютен","Без глютена"]].map(([a, lbl]) => `<button class="chip ${state.allergens.includes(a) ? "active" : ""}" onclick="toggleAllergen('${a}')">${lbl}</button>`).join("")}
+            ${state.allergens.length ? `<button class="btn btn-outline btn-sm" onclick="state.allergens=[];render();">Очистить фильтры</button>` : ""}
+          </div>
+
+          ${hiddenCount > 0 ? `<div class="alert alert-info">Фильтрация рациона: скрыто блюд с выбранным аллергеном: <strong>${hiddenCount}</strong></div>` : ""}
+
+          ${visible.length === 0 ? `
+            <div class="card" style="text-align:center;padding:20px;">
+              <strong>Подходящих блюд без выбранных аллергенов нет</strong>
+              <p style="font-size:12.5px;color:var(--text-muted);">Снимите один из фильтров аллергенов, чтобы увидеть полный рацион.</p>
+              <button class="btn btn-secondary btn-sm" onclick="state.allergens=[];render();">Очистить фильтры</button>
+            </div>
+          ` : visible.map(d => `
+            <div class="card" style="margin-bottom:10px;">
+              <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;">
+                <div>
+                  <div style="font-weight:700;font-size:15px;">${d.name}</div>
+                  <div style="font-size:12.5px;color:var(--text-muted);margin-top:2px;">${d.weight} - ${d.kcal} ккал - ${d.bju}</div>
+                </div>
+                <div style="font-weight:700;font-size:15px;color:var(--primary);white-space:nowrap;">${state.menuGrade === "1-4" ? "0 руб." : d.price + " руб."}</div>
+              </div>
+              ${d.allergens.length ? `<div style="margin-top:6px;">${d.allergens.map(al => `<span class="badge badge-warning" style="margin-right:4px;">Аллерген: ${al}</span>`).join("")}</div>` : `<div style="margin-top:6px;"><span class="badge badge-success">Без основных аллергенов</span></div>`}
+            </div>
+          `).join("")}
+
+          <div class="summary-bar">
+            <div>
+              <div style="font-size:11.5px;opacity:0.9;">КАЛЬКУЛЯЦИЯ ПРИЁМА ПИЩИ (${state.menuMeal.toUpperCase()})</div>
+              <div style="font-size:16px;font-weight:700;">
+                ${state.menuGrade === "1-4" ? `Бесплатно за счёт бюджета (${totalKcal} ккал)` : `Итого за ${state.menuMeal.toLowerCase()}: ${totalPrice} руб. (${totalKcal} ккал)`}
+              </div>
+            </div>
+            <button class="btn btn-outline btn-sm" style="background:#fff;color:var(--primary);" onclick="showToast('Загружен архив с ЭЦП: menu_2026_11_19.pdf + .sig')">Скачать с ЭЦП (.pdf + .sig)</button>
+          </div>
+        `;
+      }
+
+      return `
+        <div class="breadcrumbs">
+          <button onclick="go('WF-01')">Главная</button> / <span>Родителям и ученикам</span> / <span>Меню на сегодня</span>
+        </div>
+        <h1 class="page-title">Меню на сегодня</h1>
+        <p class="page-lead">Официальный рацион школьной столовой без скачивания лишних файлов (Концепция В).</p>
+
+        <div class="tabs">
+          <button class="tab-btn ${state.menuTab === "day" ? "active" : ""}" onclick="state.menuTab='day';render();">Меню дня</button>
+          <button class="tab-btn ${state.menuTab === "info" ? "active" : ""}" onclick="state.menuTab='info';render();">График и льготы</button>
+        </div>
+
+        ${state.menuTab === "day" ? `
+          <div class="chip-row">
+            <button class="chip ${state.menuGrade === "1-4" ? "active" : ""}" onclick="state.menuGrade='1-4';render();">1-4 классы (льготное)</button>
+            <button class="chip ${state.menuGrade === "5-11" ? "active" : ""}" onclick="state.menuGrade='5-11';render();">5-11 классы</button>
+          </div>
+          <div class="chip-row">
+            ${Object.entries(DATA.menu).map(([k, v]) => `<button class="chip ${state.menuDate === k ? "active" : ""}" onclick="selectMenuDate('${k}')">${v.label}</button>`).join("")}
+          </div>
+        ` : ""}
+
+        ${content}
+      `;
+    }
+
+    function renderWF04() {
+      const lessons = (DATA.schedule[state.schedClass] && DATA.schedule[state.schedClass][state.schedDay]) || [];
+      return `
+        <div class="breadcrumbs">
+          <button onclick="go('WF-01')">Главная</button> / <span>Родителям и ученикам</span> / <span>Расписание уроков</span>
+        </div>
+        <h1 class="page-title">Расписание уроков и звонков</h1>
+        <p class="page-lead">Выберите класс и день недели. Нажмите на фамилию учителя, чтобы открыть профиль (WF-06).</p>
+
+        <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:12px;">
+          <select class="input" style="max-width:200px;" onchange="state.schedClass=this.value;render();">
+            <option value="9А" ${state.schedClass === "9А" ? "selected" : ""}>9 «А» класс (1 смена)</option>
+            <option value="3Б" ${state.schedClass === "3Б" ? "selected" : ""}>3 «Б» класс (1 смена)</option>
+          </select>
+          <div class="chip-row" style="margin-bottom:0;">
+            ${["Чт", "Пт"].map(d => `<button class="chip ${state.schedDay === d ? "active" : ""}" onclick="state.schedDay='${d}';render();">${d === "Чт" ? "Четверг, 19.11" : "Пятница, 20.11"}</button>`).join("")}
+          </div>
+          <button class="btn btn-outline btn-sm" onclick="state.bellsOpen=!state.bellsOpen;render();">${state.bellsOpen ? "Скрыть звонки" : "Расписание звонков"}</button>
+        </div>
+
+        ${state.bellsOpen ? `
+          <div class="alert alert-info">
+            <strong>Звонки 1 смены:</strong> 1 урок: 08:30 - 09:15 | 2 урок: 09:25 - 10:10 | 3 урок: 10:30 - 11:15 | 4 урок: 11:35 - 12:20 | 5 урок: 12:30 - 13:15.
+          </div>
+        ` : ""}
+
+        ${lessons.map(l => `
+          <div class="card" style="margin-bottom:10px;">
+            <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;">
+              <div>
+                <span class="badge badge-info">${l.num} урок (${l.time})</span>
+                ${l.sub ? `<span class="badge badge-warning">ЗАМЕНА: ${l.note}</span>` : ""}
+              </div>
+              <span class="badge" style="background:var(--bg-muted);">${l.room}</span>
+            </div>
+            <div style="font-size:16px;font-weight:700;margin:6px 0 4px;">${l.subject}</div>
+            <button class="btn btn-outline btn-sm" onclick="openTeacherModal('${l.teacherId}')">Преподаватель: ${l.teacher} (открыть профиль)</button>
+          </div>
+        `).join("")}
+      `;
+    }
+
+    function openTeacherModal(id) {
+      state.modalTeacher = DATA.teachers.find(t => t.id === id) || DATA.teachers[0];
+      state.activeState = "Модал WF-06";
+      updateBadge();
+      render();
+    }
+
+    function renderWF05() {
+      const q = state.teacherSearch.trim().toLowerCase();
+      const filtered = DATA.teachers.filter(t => {
+        const matchSubj = state.teacherSubject === "Все" || t.subject === state.teacherSubject;
+        const matchQ = !q || t.name.toLowerCase().includes(q) || t.role.toLowerCase().includes(q);
+        return matchSubj && matchQ;
+      });
+      const subjects = ["Все", "Управление", "Математика", "Физика", "История", "Начальные классы"];
+
+      return `
+        <div class="breadcrumbs">
+          <button onclick="go('WF-01')">Главная</button> / <span>Сведения об ОО</span> / <span>Учителя и руководство</span>
+        </div>
+        <h1 class="page-title">Учителя и руководство</h1>
+        <p class="page-lead">Адаптивный карточный реестр без горизонтальной прокрутки (REQ-04). Найдено: ${filtered.length} из ${DATA.teachers.length}.</p>
+
+        <div class="field">
+          <input class="input" type="text" value="${escapeHtml(state.teacherSearch)}" placeholder="Поиск по фамилии или должности (например, Иванова)..." oninput="state.teacherSearch=this.value;render();">
+        </div>
+
+        <div class="chip-row">
+          ${subjects.map(s => `<button class="chip ${state.teacherSubject === s ? "active" : ""}" onclick="state.teacherSubject='${s}';render();">${s}</button>`).join("")}
+        </div>
+
+        ${filtered.length === 0 ? `
+          <div class="card" style="text-align:center;padding:24px;">
+            <span class="badge badge-info" style="margin-bottom:8px;">ST-02: Пустой результат</span>
+            <h3 style="margin:6px 0;">По запросу ничего не найдено</h3>
+            <p style="color:var(--text-muted);font-size:13px;">Попробуйте изменить фамилию или сбросить фильтр по предметам.</p>
+            <button class="btn btn-primary btn-sm" onclick="state.teacherSearch='';state.teacherSubject='Все';render();">Очистить фильтры</button>
+          </div>
+        ` : filtered.map(t => `
+          <div class="card" style="margin-bottom:10px;">
+            <div style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:8px;">
+              <div>
+                <div style="font-weight:700;font-size:15.5px;">${t.name}</div>
+                <div style="color:var(--text-secondary);font-size:13px;">${t.role} - ${t.category}</div>
+                <div style="color:var(--text-muted);font-size:12.5px;margin-top:3px;">${t.room} | Консультации: ${t.hours}</div>
+              </div>
+              <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                <a class="btn btn-outline btn-sm" href="tel:${t.phone.replace(/[^+\d]/g,'')}" onclick="event.preventDefault(); showToast('Вызов преподавателя: ${t.phone}')">Позвонить</a>
+                <button class="btn btn-primary btn-sm" onclick="openTeacherModal('${t.id}')">Подробнее</button>
+              </div>
+            </div>
+          </div>
+        `).join("")}
+      `;
+    }
+
+    function renderTeacherModal() {
+      const t = state.modalTeacher;
+      if (!t) return "";
+      return `
+        <div class="overlay-backdrop sheet-mode" onclick="if(event.target===this){state.modalTeacher=null;state.activeState='Норма';updateBadge();render();}">
+          <div class="modal-box" role="dialog" aria-modal="true">
+            <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--border);padding-bottom:10px;margin-bottom:12px;">
+              <strong>Профиль педагога (WF-06)</strong>
+              <button class="icon-btn" onclick="state.modalTeacher=null;state.activeState='Норма';updateBadge();render();">X</button>
+            </div>
+            <h2 style="margin:0 0 4px;font-size:18px;">${t.name}</h2>
+            <p style="margin:0 0 12px;color:var(--text-muted);">${t.role}</p>
+            <div class="card" style="background:var(--bg-subtle);margin-bottom:12px;font-size:13px;">
+              <div><strong>Кабинет:</strong> ${t.room}</div>
+              <div><strong>Образование:</strong> ${t.edu}</div>
+              <div><strong>Квалификация:</strong> ${t.category}</div>
+              <div><strong>Стаж (общий / пед.):</strong> ${t.exp}</div>
+              <div><strong>Часы консультаций:</strong> ${t.hours}</div>
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <a class="btn btn-primary" style="flex:1;" href="tel:${t.phone.replace(/[^+\d]/g,'')}" onclick="event.preventDefault(); showToast('Набор номера в ОС: ${t.phone}')">Позвонить: ${t.phone}</a>
+              <a class="btn btn-secondary" style="flex:1;" href="mailto:${t.email}" onclick="event.preventDefault(); showToast('Почтовый клиент: ${t.email}')">Написать на email</a>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderWF07() {
+      const q = state.docSearch.trim().toLowerCase();
+      const filtered = DATA.documents.filter(d => {
+        const matchCat = state.docCat === "Все" || d.cat === state.docCat;
+        const matchEcp = !state.docOnlyEcp || d.ecp;
+        const matchQ = !q || d.title.toLowerCase().includes(q) || d.order.toLowerCase().includes(q);
+        return matchCat && matchEcp && matchQ;
+      });
+      const cats = ["Все", "Устав и лицензия", "Приём в школу", "Питание", "Приказы"];
+
+      return `
+        <div class="breadcrumbs">
+          <button onclick="go('WF-01')">Главная</button> / <span>Сведения об ОО</span> / <span>Документы школы</span>
+        </div>
+        <h1 class="page-title">Документы школы</h1>
+        <p class="page-lead">Обязательные локальные нормативные акты по ст. 29 273-ФЗ с проверкой ЭЦП (REQ-05).</p>
+
+        <div class="two-col-desktop">
+          <aside class="sidebar-menu">
+            <div style="font-size:11.5px;font-weight:700;color:var(--text-muted);padding:6px 10px;">СВЕДЕНИЯ ОБ ОО</div>
+            <button class="sidebar-link" onclick="showToast('Подраздел: Основные сведения (реквизиты на странице Контакты)')">Основные сведения</button>
+            <button class="sidebar-link active">Документы</button>
+            <button class="sidebar-link" onclick="go('WF-05')">Учителя и руководство</button>
+            <button class="sidebar-link" onclick="go('WF-03')">Организация питания</button>
+            <button class="sidebar-link" onclick="go('WF-09')">Вакантные места</button>
+          </aside>
+          <div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
+              <input class="input" style="flex:1;min-width:200px;" type="text" value="${escapeHtml(state.docSearch)}" placeholder="Найти документ (например, Устав или приказ)..." oninput="state.docSearch=this.value;render();">
+              <label style="display:flex;align-items:center;gap:6px;padding:0 10px;border:1px solid var(--border-strong);border-radius:6px;background:#fff;cursor:pointer;min-height:44px;font-size:13px;">
+                <input type="checkbox" ${state.docOnlyEcp ? "checked" : ""} onchange="state.docOnlyEcp=this.checked;render();"> Только с ЭЦП
+              </label>
+            </div>
+
+            <div class="chip-row">
+              ${cats.map(c => `<button class="chip ${state.docCat === c ? "active" : ""}" onclick="state.docCat='${c}';render();">${c}</button>`).join("")}
+            </div>
+
+            ${filtered.length === 0 ? `
+              <div class="card" style="text-align:center;padding:24px;">
+                <span class="badge badge-info" style="margin-bottom:8px;">ST-02: Пустой результат</span>
+                <h3 style="margin:6px 0;">По запросу ничего не найдено</h3>
+                <p style="color:var(--text-muted);font-size:13px;">Попробуйте снять фильтр «Только с ЭЦП» или очистить строку поиска.</p>
+                <button class="btn btn-primary btn-sm" onclick="state.docSearch='';state.docCat='Все';state.docOnlyEcp=false;render();">Очистить фильтры</button>
+              </div>
+            ` : filtered.map(d => `
+              <div class="card" style="margin-bottom:10px;">
+                <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;margin-bottom:4px;">
+                  <span class="badge badge-info">${d.cat}</span>
+                  ${d.ecp ? `<span class="badge badge-success">Подписано ЭЦП</span>` : `<span class="badge badge-warning">Без ЭЦП (инф.)</span>`}
+                </div>
+                <div style="font-weight:700;font-size:15px;margin-bottom:3px;">${d.title}</div>
+                <div style="font-size:12.5px;color:var(--text-muted);margin-bottom:10px;">${d.order} - ${d.size}</div>
+                <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                  <button class="btn btn-primary btn-sm" onclick="openDocModal('${d.id}', 'text')">Просмотр</button>
+                  ${d.ecp ? `<button class="btn btn-outline btn-sm" onclick="openDocModal('${d.id}', 'ecp')">Проверить ЭЦП</button>` : ""}
+                  <button class="btn btn-secondary btn-sm" onclick="showToast('Загрузка: ${d.id}.pdf${d.ecp ? " + .sig" : ""}')">${d.ecp ? "Скачать с ЭЦП" : "Скачать PDF"}</button>
+                </div>
+              </div>
+            `).join("")}
+          </div>
+        </div>
+      `;
+    }
+
+    function openDocModal(id, tab) {
+      state.modalDoc = DATA.documents.find(d => d.id === id);
+      state.docModalTab = tab || "text";
+      state.activeState = "Модал WF-08";
+      updateBadge();
+      render();
+    }
+
+    function renderDocModal() {
+      const d = state.modalDoc;
+      if (!d) return "";
+      return `
+        <div class="overlay-backdrop" onclick="if(event.target===this){state.modalDoc=null;state.activeState='Норма';updateBadge();render();}">
+          <div class="modal-box" role="dialog" aria-modal="true">
+            <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--border);padding-bottom:10px;margin-bottom:12px;">
+              <strong>Предпросмотр документа (WF-08)</strong>
+              <button class="icon-btn" onclick="state.modalDoc=null;state.activeState='Норма';updateBadge();render();">X</button>
+            </div>
+            <h3 style="margin:0 0 4px;">${d.title}</h3>
+            <div style="font-size:12px;color:var(--text-muted);margin-bottom:10px;">${d.order}</div>
+
+            <div class="tabs">
+              <button class="tab-btn ${state.docModalTab === "text" ? "active" : ""}" onclick="state.docModalTab='text';render();">Текст документа</button>
+              <button class="tab-btn ${state.docModalTab === "ecp" ? "active" : ""}" onclick="state.docModalTab='ecp';render();">Реквизиты сертификата ЭЦП</button>
+            </div>
+
+            ${state.docModalTab === "text" ? `
+              <div class="card" style="background:var(--bg-subtle);margin-bottom:12px;">
+                <p style="margin:0;">${d.excerpt}</p>
+              </div>
+            ` : d.cert ? `
+              <div class="alert alert-success">
+                <strong>Статус подписи: ПОДПИСЬ ДЕЙСТВИТЕЛЬНА (${d.cert.algo})</strong>
+              </div>
+              <div class="card" style="background:var(--bg-subtle);margin-bottom:12px;font-size:13px;">
+                <div><strong>Владелец сертификата:</strong> ${d.cert.owner}</div>
+                <div><strong>Организация:</strong> МКОУ «Дубовская СШ № 1» (ИНН 3405008124)</div>
+                <div><strong>Серийный номер:</strong> ${d.cert.serial}</div>
+                <div><strong>Срок действия:</strong> ${d.cert.valid}</div>
+                <div><strong>Дата подписания:</strong> ${d.cert.signedAt}</div>
+              </div>
+            ` : `
+              <div class="alert alert-warning">Данный документ является информационным объявлением и не требует квалифицированной ЭЦП.</div>
+            `}
+
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <button class="btn btn-primary" onclick="showToast('Загрузка архива ${d.id}.pdf${d.ecp ? " + .sig" : ""}')">Скачать оригинал${d.ecp ? " с ЭЦП" : ""}</button>
+              <button class="btn btn-outline" onclick="state.modalDoc=null;state.activeState='Норма';updateBadge();render();">Закрыть</button>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function checkStreet() {
+      const val = state.streetInput.trim().toLowerCase();
+      if (!val) {
+        state.streetResult = { ok: false, msg: "Введите название улицы для проверки закрепления." };
+      } else if (DATA.attachedStreets.some(s => val.includes(s))) {
+        state.streetResult = { ok: true, msg: `Улица «${state.streetInput.trim()}» закреплена за МКОУ «Дубовская СШ № 1». Приём заявлений в 1 волну: 1 апреля - 30 июня 2026 г.` };
+      } else {
+        state.streetResult = { ok: false, msg: `Улица «${state.streetInput.trim()}» не входит в закрепленный микрорайон школы № 1. Вы можете подать заявление во 2 волну (с 6 июля на свободные места).` };
+      }
+      render();
+    }
+
+    function renderWF09() {
+      const checkedCount = Object.values(state.checklist).filter(Boolean).length;
+      return `
+        <div class="breadcrumbs">
+          <button onclick="go('WF-01')">Главная</button> / <span>Поступающим</span> / <span>Приём в 1 класс</span>
+        </div>
+        <h1 class="page-title">Приём в 1 класс на 2026-2027 учебный год</h1>
+        <p class="page-lead">Сроки, вакантные места, проверка закреплённого микрорайона и чек-лист документов.</p>
+
+        <div class="grid-3" style="margin-bottom:14px;">
+          <div class="card"><div style="font-size:12px;color:var(--text-muted);">План набора</div><div style="font-size:22px;font-weight:700;">75 мест</div></div>
+          <div class="card"><div style="font-size:12px;color:var(--text-muted);">Подано заявлений</div><div style="font-size:22px;font-weight:700;">61</div></div>
+          <div class="card" style="border-color:var(--success);"><div style="font-size:12px;color:var(--success);font-weight:700;">Свободно мест</div><div style="font-size:22px;font-weight:700;color:var(--success);">14 мест</div></div>
+        </div>
+
+        <div class="card" style="margin-bottom:14px;">
+          <h3 style="margin-top:0;">Проверка закреплённого микрорайона</h3>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <input class="input" style="flex:1;min-width:200px;" type="text" value="${escapeHtml(state.streetInput)}" placeholder="Введите улицу (например, ул. Московская)" oninput="state.streetInput=this.value">
+            <button class="btn btn-primary" onclick="checkStreet()">Проверить адрес</button>
+          </div>
+          <div class="chip-row" style="margin-top:8px;margin-bottom:0;">
+            <button class="chip" onclick="state.streetInput='ул. Московская';checkStreet();">ул. Московская</button>
+            <button class="chip" onclick="state.streetInput='ул. Ленина';checkStreet();">ул. Ленина</button>
+            <button class="chip" onclick="state.streetInput='ул. Степная';checkStreet();">ул. Степная</button>
+          </div>
+          ${state.streetResult ? `<div class="alert ${state.streetResult.ok ? "alert-success" : "alert-warning"}" style="margin-top:10px;margin-bottom:0;">${state.streetResult.msg}</div>` : ""}
+        </div>
+
+        <div class="card" style="margin-bottom:14px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+            <h3 style="margin:0;">Чек-лист документов (готово: ${checkedCount} из 5)</h3>
+            <button class="btn btn-outline btn-sm" onclick="openDocModal('DOC-02', 'text')">Правила приёма с ЭЦП</button>
+          </div>
+          ${[
+            ["passport", "Паспорт родителя (законного представителя)"],
+            ["birth", "Свидетельство о рождении ребёнка"],
+            ["reg", "Справка о регистрации по месту жительства (Форма № 8 / № 3)"],
+            ["benefit", "Документ, подтверждающий преимущественное право (при наличии)"],
+            ["med", "Медицинская карта или заключение ПМПК (по желанию)"]
+          ].map(([k, lbl]) => `
+            <label style="display:flex;align-items:center;gap:8px;padding:6px 0;cursor:pointer;">
+              <input type="checkbox" ${state.checklist[k] ? "checked" : ""} onchange="state.checklist['${k}']=this.checked;render();">
+              <span>${lbl}</span>
+            </label>
+          `).join("")}
+        </div>
+
+        <div class="card" style="background:var(--primary-soft);display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
+          <div><strong>Остались вопросы по зачислению?</strong><div style="font-size:12.5px;color:var(--text-secondary);">Задайте вопрос напрямую директору или позвоните в приёмную.</div></div>
+          <button class="btn btn-primary" onclick="go('WF-10')">Подать обращение</button>
+        </div>
+      `;
+    }
+
+    function validateField(field) {
+      const f = state.form;
+      if (field === "name") {
+        if (!f.name.trim()) state.formErrors.name = "Укажите Ф.И.О. заявителя.";
+        else delete state.formErrors.name;
+      }
+      if (field === "email") {
+        const ok = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(f.email.trim());
+        if (!ok) state.formErrors.email = "Введите корректный email (например, name@yandex.ru).";
+        else delete state.formErrors.email;
+      }
+      if (field === "message") {
+        if (f.message.trim().length < 10) state.formErrors.message = "Текст обращения должен содержать не менее 10 символов.";
+        else delete state.formErrors.message;
+      }
+    }
+
+    function onFormInput(key, val) {
+      state.form[key] = val;
+      saveDraft();
+      if (state.formTouched[key]) {
+        validateField(key);
+        render();
+      } else {
+        const badge = document.getElementById("draftBadge");
+        if (badge) badge.textContent = "Черновик сохранён в sessionStorage (" + state.form.savedAt + ")";
+      }
+    }
+
+    function onFormBlur(key) {
+      state.formTouched[key] = true;
+      validateField(key);
+      if (Object.keys(state.formErrors).length > 0) {
+        state.activeState = "ST-03a Ошибка валидации";
+        updateBadge();
+      }
+      render();
+    }
+
+    function submitReceptionForm() {
+      if (!state.form.consent) {
+        state.activeState = "ST-05 Ограничение (152-ФЗ)";
+        updateBadge();
+        showToast("Для отправки отметьте согласие на обработку персональных данных (152-ФЗ).");
+        const cb = document.getElementById("consentCb");
+        if (cb) cb.focus();
+        return;
+      }
+      ["name", "email", "message"].forEach(k => {
+        state.formTouched[k] = true;
+        validateField(k);
+      });
+      if (Object.keys(state.formErrors).length > 0) {
+        state.activeState = "ST-03a Ошибка валидации";
+        updateBadge();
+        render();
+        return;
+      }
+      state.formSending = true;
+      state.activeState = "ST-01 Загрузка (Отправка...)";
+      updateBadge();
+      render();
+      setTimeout(() => {
+        state.formSending = false;
+        state.formSuccess = true;
+        state.activeState = "ST-04 Успех (#2026-0412)";
+        try { sessionStorage.removeItem("dubovka_form_draft"); } catch (e) {}
+        updateBadge();
+        render();
+      }, 650);
+    }
+
+    function renderWF10() {
+      if (state.formSuccess) {
+        return `
+          <div class="breadcrumbs">
+            <button onclick="go('WF-01')">Главная</button> / <button onclick="state.formSuccess=false;render();">Контакты и приёмная</button> / <span>Обращение принято</span>
+          </div>
+          <div class="card" style="max-width:620px;margin:12px auto;text-align:center;padding:26px 20px;">
+            <span class="badge badge-success" style="margin-bottom:8px;">ST-04 / IA-14: Запрос зарегистрирован</span>
+            <h1 class="page-title" style="margin-top:4px;">Обращение принято в работу</h1>
+            <p style="color:var(--text-secondary);">Электронное обращение зарегистрировано канцелярией МКОУ «Дубовская СШ № 1» по 59-ФЗ.</p>
+            <div class="card" style="background:var(--bg-subtle);margin:14px 0;text-align:left;">
+              <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
+                <div><strong>Номер обращения:</strong> <span style="font-size:17px;color:var(--primary);font-weight:700;">#2026-0412</span></div>
+                <button class="btn btn-outline btn-sm" onclick="showToast('Номер #2026-0412 скопирован в буфер обмена')">Копировать номер</button>
+              </div>
+              <div style="font-size:13px;color:var(--text-muted);margin-top:6px;">
+                Заявитель: ${escapeHtml(state.form.name)}<br>
+                Ответ направится на: ${escapeHtml(state.form.email)}<br>
+                Срок рассмотрения: до 30 календарных дней.
+              </div>
+            </div>
+            <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;">
+              <button class="btn btn-primary" onclick="clearDraft();go('WF-01');">Вернуться на главную</button>
+              <button class="btn btn-outline" onclick="clearDraft();state.formSuccess=false;render();">Отправить ещё одно</button>
+            </div>
+          </div>
+        `;
+      }
+
+      const hasErrors = Object.keys(state.formErrors).length > 0;
+
+      return `
+        <div class="breadcrumbs">
+          <button onclick="go('WF-01')">Главная</button> / <span>Контакты и приёмная</span>
+        </div>
+        <h1 class="page-title">Контакты и электронная приёмная</h1>
+        <p class="page-lead">Оперативная связь по протоколу tel: и официальная подача обращений директору школы.</p>
+
+        <div class="two-col-equal">
+          <div class="card">
+            <h2 style="font-size:16px;margin-top:0;">Службы и телефоны школы</h2>
+            <div style="margin-bottom:10px;">
+              <div style="font-size:12px;color:var(--text-muted);">Приёмная секретаря</div>
+              <a style="font-weight:700;font-size:15px;" href="tel:+78445831245" onclick="event.preventDefault(); showToast('Набор номера: +7 (84458) 3-12-45')">+7 (84458) 3-12-45</a>
+            </div>
+            <div style="margin-bottom:10px;">
+              <div style="font-size:12px;color:var(--text-muted);">Горячая линия по питанию</div>
+              <a style="font-weight:700;font-size:15px;" href="tel:+78445831410" onclick="event.preventDefault(); showToast('Набор номера: +7 (84458) 3-14-10')">+7 (84458) 3-14-10</a>
+            </div>
+            <div style="margin-bottom:10px;">
+              <div style="font-size:12px;color:var(--text-muted);">Кабинет директора (Смирнова О.В.)</div>
+              <a style="font-weight:700;font-size:15px;" href="tel:+78445831522" onclick="event.preventDefault(); showToast('Набор номера: +7 (84458) 3-15-22')">+7 (84458) 3-15-22</a>
+            </div>
+            <div style="margin-bottom:10px;">
+              <div style="font-size:12px;color:var(--text-muted);">Электронная почта</div>
+              <a href="mailto:school1-dubovka@volganet.ru" onclick="event.preventDefault(); showToast('Открытие почтового клиента')">school1-dubovka@volganet.ru</a>
+            </div>
+            <div style="font-size:13px;color:var(--text-secondary);background:var(--bg-subtle);padding:10px;border-radius:6px;">
+              <strong>Адрес:</strong> 404002, Волгоградская обл., г. Дубовка, ул. Московская, д. 1.<br>
+              <strong>Режим работы:</strong> Пн-Пт 08:00 - 17:00 (перерыв 12:00 - 13:00).<br>
+              <strong>Личный приём директора:</strong> Вторник 15:00 - 17:00.
+            </div>
+          </div>
+
+          <div class="card">
+            <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;margin-bottom:8px;">
+              <h2 style="font-size:16px;margin:0;">Подать обращение директору</h2>
+              <span class="badge badge-info" id="draftBadge">${state.form.savedAt ? "Черновик сохранён в sessionStorage (" + state.form.savedAt + ")" : "Автосохранение в sessionStorage"}</span>
+            </div>
+
+            ${hasErrors ? `
+              <div class="alert alert-danger">
+                <strong>ST-03a: Обращение не отправлено.</strong> Проверьте выделенные поля - набранный текст сохранён в браузере.
+              </div>
+            ` : ""}
+
+            <div class="field">
+              <label for="fName">Ф.И.О. заявителя *</label>
+              <input id="fName" class="input ${state.formErrors.name ? "is-error" : ""}" type="text" value="${escapeHtml(state.form.name)}" placeholder="Например, Ковалёв Михаил Сергеевич" oninput="onFormInput('name', this.value)" onblur="onFormBlur('name')">
+              ${state.formErrors.name ? `<div class="field-error">${state.formErrors.name}</div>` : ""}
+            </div>
+
+            <div class="field">
+              <label for="fEmail">Электронная почта (Email) *</label>
+              <input id="fEmail" class="input ${state.formErrors.email ? "is-error" : ""}" type="email" value="${escapeHtml(state.form.email)}" placeholder="name@yandex.ru" oninput="onFormInput('email', this.value)" onblur="onFormBlur('email')">
+              ${state.formErrors.email ? `<div class="field-error">${state.formErrors.email}</div>` : `<div class="field-hint">На этот адрес придёт регистрационный талон</div>`}
+            </div>
+
+            <div class="field">
+              <label for="fTopic">Тема обращения</label>
+              <select id="fTopic" class="input" onchange="onFormInput('topic', this.value)">
+                ${["Организация горячего питания", "Приём в 1 класс", "Учебный процесс и расписание", "Благодарность педагогу", "Иной вопрос"].map(opt => `<option ${state.form.topic === opt ? "selected" : ""}>${opt}</option>`).join("")}
+              </select>
+            </div>
+
+            <div class="field">
+              <label for="fMsg">Текст обращения *</label>
+              <textarea id="fMsg" rows="4" class="input ${state.formErrors.message ? "is-error" : ""}" placeholder="Опишите ваш вопрос или предложение (минимум 10 символов)..." oninput="onFormInput('message', this.value)" onblur="onFormBlur('message')">${escapeHtml(state.form.message)}</textarea>
+              ${state.formErrors.message ? `<div class="field-error">${state.formErrors.message}</div>` : ""}
+            </div>
+
+            <div class="field">
+              <label style="display:flex;align-items:flex-start;gap:8px;font-weight:400;cursor:pointer;">
+                <input id="consentCb" type="checkbox" style="margin-top:3px;" ${state.form.consent ? "checked" : ""} onchange="state.form.consent=this.checked;saveDraft();render();">
+                <span>Согласен на обработку персональных данных согласно <a href="#" onclick="event.preventDefault();showToast('Политика обработки ПДн МКОУ Дубовская СШ № 1 (152-ФЗ)')">Политике 152-ФЗ</a> *</span>
+              </label>
+              ${!state.form.consent ? `<div class="field-hint">Кнопка отправки разблокируется после отметки согласия с 152-ФЗ (ST-05).</div>` : ""}
+            </div>
+
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <button class="btn ${!state.form.consent ? "btn-disabled" : "btn-primary"}" style="flex:1;" ${state.formSending ? "disabled" : ""} onclick="submitReceptionForm()">
+                ${state.formSending ? "Отправка..." : "Отправить обращение"}
+              </button>
+              <button class="btn btn-outline" type="button" onclick="clearDraft()">Очистить</button>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function runGlobalSearch(val) {
+      state.globalQuery = val || "";
+      go("IA-15", "Поиск IA-15");
+    }
+
+    function renderIA15() {
+      const q = state.globalQuery.trim().toLowerCase();
+      const hits = [];
+      if (q) {
+        DATA.teachers.forEach(t => {
+          if (t.name.toLowerCase().includes(q) || t.role.toLowerCase().includes(q)) {
+            hits.push({ type: "Учитель", title: t.name, sub: t.role + " - " + t.room, action: `openTeacherModal('${t.id}')` });
+          }
+        });
+        DATA.documents.forEach(d => {
+          if (d.title.toLowerCase().includes(q) || d.cat.toLowerCase().includes(q)) {
+            hits.push({ type: "Документ", title: d.title, sub: d.order, action: `openDocModal('${d.id}','text')` });
+          }
+        });
+        Object.values(DATA.menu["2026-11-19"].meals).flat().forEach(m => {
+          if (m.name.toLowerCase().includes(q)) {
+            hits.push({ type: "Меню", title: m.name, sub: `${m.weight}, ${m.price} руб.`, action: `go('WF-03')` });
+          }
+        });
+      }
+
+      return `
+        <div class="breadcrumbs"><button onclick="go('WF-01')">Главная</button> / <span>Поиск по сайту</span></div>
+        <h1 class="page-title">Поиск по сайту (IA-15)</h1>
+        <form onsubmit="event.preventDefault();state.globalQuery=this.q.value;render();" style="display:flex;gap:8px;margin-bottom:14px;">
+          <input class="input" name="q" value="${escapeHtml(state.globalQuery)}" placeholder="Например: Устав, Иванова, борщ...">
+          <button class="btn btn-primary" type="submit">Найти</button>
+        </form>
+        ${!q ? `<p class="page-lead">Введите запрос для поиска по учителям, документам и меню столовой.</p>` : hits.length === 0 ? `
+          <div class="card" style="text-align:center;padding:24px;">
+            <span class="badge badge-info">IA-16 / ST-02: Пустой результат</span>
+            <h3 style="margin:8px 0 4px;">По запросу «${escapeHtml(state.globalQuery)}» ничего не найдено</h3>
+            <p style="color:var(--text-muted);font-size:13px;">Проверьте опечатки или перейдите в один из основных разделов.</p>
+            <button class="btn btn-primary btn-sm" onclick="state.globalQuery='';render();">Очистить поиск</button>
+          </div>
+        ` : hits.map(h => `
+          <div class="card" style="margin-bottom:8px;display:flex;justify-content:space-between;align-items:center;gap:10px;">
+            <div>
+              <span class="badge badge-info">${h.type}</span>
+              <div style="font-weight:700;margin-top:4px;">${h.title}</div>
+              <div style="font-size:12.5px;color:var(--text-muted);">${h.sub}</div>
+            </div>
+            <button class="btn btn-outline btn-sm" onclick="${h.action}">Открыть</button>
+          </div>
+        `).join("")}
+      `;
+    }
+
+    function renderIA17() {
+      return `
+        <div class="card" style="max-width:560px;margin:20px auto;text-align:center;padding:28px 20px;">
+          <span class="badge badge-danger" style="margin-bottom:8px;">ST-03b / IA-17: Ошибка 404</span>
+          <h1 class="page-title">Страница не найдена (404)</h1>
+          <p style="color:var(--text-muted);">Возможно, ссылка устарела или в адресе допущена опечатка. Воспользуйтесь поиском или выберите раздел ниже.</p>
+          <div class="grid-2" style="margin-top:16px;">
+            <button class="btn btn-primary" onclick="go('WF-01')">На главную</button>
+            <button class="btn btn-outline" onclick="go('WF-03')">Меню на сегодня</button>
+            <button class="btn btn-outline" onclick="go('WF-04')">Расписание уроков</button>
+            <button class="btn btn-outline" onclick="go('WF-10')">Контакты школы</button>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderComponentsSection() {
+      return `
+        <div style="padding:20px;">
+          <h1 class="page-title">Система компонентов и палитра прототипа (Шаг 3 / Приложение А.2)</h1>
+          <p class="page-lead">Палитра проверена на контрастность >= 4.5:1 по ГОСТ Р 52872-2019 (Primary #1B4B8A на белом = 8.8:1, Text #0F172A = 17.8:1).</p>
+
+          <div class="grid-2 responsive-stack">
+            <div class="card">
+              <h3 style="margin-top:0;">C-01. Кнопка (Primary / Secondary / Outline / Disabled / Loading)</h3>
+              <div style="display:flex;flex-wrap:wrap;gap:8px;">
+                <button class="btn btn-primary" onclick="showToast('Клик по Primary кнопке')">Основная (Default)</button>
+                <button class="btn btn-secondary">Второстепенная</button>
+                <button class="btn btn-outline">Контурная</button>
+                <button class="btn btn-disabled" onclick="showToast('Кнопка заблокирована: не выполнено условие')">Disabled</button>
+                <button class="btn btn-primary" disabled>${state.compDemoLoading ? "Отправка..." : "Loading..."}</button>
+              </div>
+            </div>
+
+            <div class="card">
+              <h3 style="margin-top:0;">C-02. Поле ввода (Empty / Filled / Focus / Error / Disabled)</h3>
+              <div class="grid-2 responsive-stack" style="gap:8px;">
+                <div class="field" style="margin-bottom:4px;">
+                  <label>Пустое / Focus</label>
+                  <input class="input" type="text" placeholder="Введите фамилию..." style="border-color:var(--focus-ring);box-shadow:0 0 0 2px rgba(37,99,235,0.2);">
+                </div>
+                <div class="field" style="margin-bottom:4px;">
+                  <label>Заполненное поле</label>
+                  <input class="input" type="text" value="Ковалёв Михаил Сергеевич">
+                </div>
+              </div>
+              <div class="field" style="margin-bottom:8px;">
+                <label>Поле с ошибкой (Error)</label>
+                <input class="input is-error" type="text" value="kovalev.m@">
+                <div class="field-error">Введите корректный домен после символа @</div>
+              </div>
+              <div class="field" style="margin-bottom:0;">
+                <label>Неактивное поле (Disabled)</label>
+                <input class="input" type="text" value="Только для чтения" disabled>
+              </div>
+            </div>
+
+            <div class="card">
+              <h3 style="margin-top:0;">C-03. Навигационный элемент и C-06. Чип фильтра</h3>
+              <div style="display:flex;gap:6px;flex-wrap:wrap;background:#fff;padding:8px;border:1px solid var(--border);border-radius:6px;margin-bottom:10px;">
+                <button class="nav-item active">Активный пункт</button>
+                <button class="nav-item">Обычный пункт</button>
+              </div>
+              <div class="chip-row" style="margin-bottom:12px;">
+                <button class="chip active">Выбранный чип</button>
+                <button class="chip">Обычный чип</button>
+              </div>
+              <h3 style="margin:0 0 8px;">C-05. Системные сообщения</h3>
+              <div class="alert alert-info" style="margin-bottom:6px;padding:8px 10px;">Информация: черновик сохранён в sessionStorage.</div>
+              <div class="alert alert-success" style="margin-bottom:6px;padding:8px 10px;">Успех: обращение принято под номером #2026-0412.</div>
+              <div class="alert alert-warning" style="margin-bottom:6px;padding:8px 10px;">Предупреждение: в воскресенье столовая не работает.</div>
+              <div class="alert alert-danger" style="margin-bottom:0;padding:8px 10px;">Ошибка: исправьте выделенное поле формы.</div>
+            </div>
+
+            <div class="card">
+              <h3 style="margin-top:0;">C-04. Карточка объекта (Обычная / Выбранная / Недоступная)</h3>
+              <div class="card card-selectable" style="margin-bottom:8px;padding:10px 12px;">
+                <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+                  <div>
+                    <div style="font-weight:700;font-size:13.5px;">Обычная карточка: Борщ со сметаной</div>
+                    <div style="font-size:12px;color:var(--text-muted);">250 г • 145 ккал • Доступна для выбора</div>
+                  </div>
+                  <span class="badge badge-info">Обычная</span>
+                </div>
+              </div>
+              <div class="card card-selected" style="margin-bottom:8px;padding:10px 12px;">
+                <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+                  <div>
+                    <div style="font-weight:700;font-size:13.5px;">Выбранная карточка: Устав МКОУ (ред. 2025)</div>
+                    <div style="font-size:12px;color:var(--primary);">Приказ № 12-од • Подписан ЭЦП</div>
+                  </div>
+                  <span class="badge badge-success">Выбрана / ЭЦП</span>
+                </div>
+              </div>
+              <div class="card card-disabled" style="margin-bottom:0;padding:10px 12px;">
+                <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+                  <div>
+                    <div style="font-weight:700;font-size:13.5px;">Недоступная карточка: Биточки рыбные</div>
+                    <div style="font-size:12px;">Скрыта фильтром «Без рыбы» / нет в наличии</div>
+                  </div>
+                  <span class="badge badge-warning">Недоступна</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderScenariosSection() {
+      return `
+        <div style="padding:20px;">
+          <h1 class="page-title">Три точки запуска сценариев (Шаг 8)</h1>
+          <p class="page-lead">Выберите сценарий для запуска прототипа в нужном начальном состоянии и формате экрана.</p>
+          <div class="grid-3">
+            <div class="card">
+              <span class="badge badge-info">Сценарий 1 (Основной)</span>
+              <h3 style="margin:8px 0 4px;">S-01: Меню столовой и аллергены</h3>
+              <p style="font-size:13px;color:var(--text-muted);">Протоперсонаж: PP-01 Елена (смартфон 360 px). Стартовый экран: WF-01. Проверка меню дня, скрытия блюд с рыбой, расчёта итога и скачивания PDF с ЭЦП.</p>
+              <button class="btn btn-primary btn-block" onclick="startScenario('S-01')">Запустить основной сценарий</button>
+            </div>
+            <div class="card">
+              <span class="badge badge-success">Сценарий 2 (Альтернативный)</span>
+              <h3 style="margin:8px 0 4px;">S-03 / S-04: Учитель и проверка ЭЦП</h3>
+              <p style="font-size:13px;color:var(--text-muted);">Протоперсонажи: PP-03 Артём / PP-04 Ольга (Desktop 1280 px). Альтернативные маршруты поиска контакта педагога через расписание (WF-04 -> WF-06) и аудита сертификата ЭЦП (WF-07 -> WF-08).</p>
+              <button class="btn btn-secondary btn-block" onclick="startScenario('S-02')">Запустить альтернативный сценарий</button>
+            </div>
+            <div class="card">
+              <span class="badge badge-danger">Сценарий 3 (Ошибочный / ограниченный)</span>
+              <h3 style="margin:8px 0 4px;">S-02: Ошибка формы и 152-ФЗ</h3>
+              <p style="font-size:13px;color:var(--text-muted);">Протоперсонаж: PP-02 Михаил (Desktop 1280 px). Стартовый экран: WF-10 с предзаполненным черновиком, отключенным чекбоксом 152-ФЗ (ST-05) и неверным email (ST-03a) для проверки восстановления.</p>
+              <button class="btn btn-outline btn-block" onclick="startScenario('S-03')">Запустить ошибочный сценарий</button>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderArchiveSection() {
+      return `
+        <div style="padding:20px;">
+          <h1 class="page-title">Архив вариантов концепций из ЛР № 5</h1>
+          <p class="page-lead">Сводка альтернатив, рассмотренных перед переходом к высокодетализированному прототипу Концепции В.</p>
+          <div class="grid-3">
+            <div class="card">
+              <span class="badge badge-warning">Отклонён (36 / 60 баллов)</span>
+              <h3>Вариант А: Недельная таблица</h3>
+              <p style="font-size:13px;color:var(--text-muted);">Сплошная таблица меню на всю неделю Пн-Пт, PDF-ссылки сверху экрана. На 360 px высокий риск ошибиться днём или не заметить аллерген.</p>
+            </div>
+            <div class="card" style="border:2px solid var(--success);">
+              <span class="badge badge-success">Утверждён (60 / 60 баллов)</span>
+              <h3>Вариант В: Карточки дня + экспресс-фильтры</h3>
+              <p style="font-size:13px;color:var(--text-muted);">Прямой доступ с виджета на главной, переключатель классов 1-4 / 5-11 (D-02), чипы аллергенов с подсчётом суммы, кнопка PDF с ЭЦП внизу.</p>
+              <button class="btn btn-primary btn-sm" onclick="go('WF-03')">Открыть экран WF-03</button>
+            </div>
+            <div class="card">
+              <span class="badge badge-warning">Отклонён (42 / 60 баллов)</span>
+              <h3>Вариант С: Пошаговый мастер</h3>
+              <p style="font-size:13px;color:var(--text-muted);">3-шаговый визард (параллель -> дата -> аллергены). Избыточен для ежедневного утреннего сценария. Переключатель групп перенесён в Вариант В.</p>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function escapeHtml(str) {
+      return String(str || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+    }
+
+    function render() {
+      const frame = document.getElementById("deviceFrame");
+      if (state.protoSection === "components") {
+        frame.innerHTML = renderComponentsSection();
+      } else if (state.protoSection === "scenarios") {
+        frame.innerHTML = renderScenariosSection();
+      } else if (state.protoSection === "archive") {
+        frame.innerHTML = renderArchiveSection();
+      } else {
+        let body = "";
+        if (state.screen === "WF-01") body = renderWF01();
+        else if (state.screen === "WF-03") body = renderWF03();
+        else if (state.screen === "WF-04") body = renderWF04();
+        else if (state.screen === "WF-05") body = renderWF05();
+        else if (state.screen === "WF-07") body = renderWF07();
+        else if (state.screen === "WF-09") body = renderWF09();
+        else if (state.screen === "WF-10") body = renderWF10();
+        else if (state.screen === "IA-15") body = renderIA15();
+        else if (state.screen === "IA-17") body = renderIA17();
+        else body = renderWF01();
+
+        frame.innerHTML = `
+          ${renderHeader()}
+          <main class="site-main">${body}</main>
+          ${renderFooter()}
+          ${renderMobileBottomNav()}
+          ${renderMobileDrawer()}
+          ${renderTeacherModal()}
+          ${renderDocModal()}
+        `;
+      }
+      renderToastOnly();
+      updateBadge();
+    }
+
+    // URL hash support for direct view-only entry points (no edit rights required)
+    function applyHashParams() {
+      const h = window.location.hash.replace(/^#/, "");
+      if (!h) return;
+      const params = new URLSearchParams(h);
+      if (params.get("embed") === "1") document.body.classList.add("embed-mode");
+      if (params.get("vp") === "mobile") setViewport("mobile");
+      if (params.get("vp") === "desktop") setViewport("desktop");
+      if (params.get("sec")) state.protoSection = params.get("sec");
+      if (params.get("screen")) state.screen = params.get("screen");
+      if (params.get("state") === "loading") { state.screen = "WF-03"; state.menuLoading = true; state.activeState = "ST-01 Загрузка (Skeleton)"; }
+      if (params.get("state") === "404") { state.screen = "IA-17"; state.activeState = "ST-03b Ошибка 404"; }
+      if (params.get("state") === "weekend") { state.screen = "WF-03"; state.menuDate = "2026-11-22"; state.activeState = "ST-05 Ограничение"; }
+      if (params.get("state") === "empty") { state.screen = "WF-07"; state.docSearch = "неизвестный_акт"; state.activeState = "ST-02 Пустой результат"; }
+      if (params.get("state") === "error") {
+        state.screen = "WF-10";
+        state.form.name = "Ковалёв Михаил Сергеевич";
+        state.form.email = "kovalev.m@";
+        state.form.message = "Прошу разъяснить порядок подачи заявления на льготное питание.";
+        state.form.consent = true;
+        state.formTouched = { name: true, email: true, message: true };
+        validateField("email");
+        state.activeState = "ST-03a Ошибка валидации";
+      }
+      if (params.get("state") === "success") {
+        state.screen = "WF-10";
+        state.form.name = "Ковалёв Михаил Сергеевич";
+        state.form.email = "kovalev.m@yandex.ru";
+        state.formSuccess = true;
+        state.activeState = "ST-04 Успех";
+      }
+      if (params.get("modal") === "teacher") {
+        state.screen = "WF-05";
+        state.modalTeacher = DATA.teachers[1];
+      }
+      if (params.get("modal") === "menu") {
+        state.screen = "WF-01";
+        state.mobileMenuOpen = true;
+      }
+      if (params.get("modal") === "ecp") {
+        state.screen = "WF-07";
+        state.modalDoc = DATA.documents[1];
+        state.docModalTab = "ecp";
+      }
+      if (params.get("scenario")) {
+        startScenario(params.get("scenario"));
+      }
+    }
+
+    document.addEventListener("keydown", e => {
+      if (e.key === "Escape") {
+        state.mobileMenuOpen = false;
+        state.modalTeacher = null;
+        state.modalDoc = null;
+        state.activeState = "Норма";
+        render();
+      }
+    });
+
+    window.addEventListener("hashchange", () => {
+      applyHashParams();
+      render();
+    });
+
+    applyHashParams();
+    render();
+  </script>
+</body>
+</html>
