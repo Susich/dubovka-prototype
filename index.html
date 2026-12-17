@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Интерактивный прототип - МКОУ «Дубовская СШ № 1» (ЛР № 6)</title>
+  <title>Интерактивный прототип v1.2 - МКОУ «Дубовская СШ № 1»</title>
   <style>
     :root {
       --bg-app: #EEF2F7;
@@ -88,6 +88,9 @@
     body.embed-mode { background: #FFFFFF; }
     body.embed-mode .stage { display: block; padding: 0; }
     body.embed-mode .device-frame { border: none; box-shadow: none; border-radius: 0; margin: 0; }
+    body.test-mode .proto-bar { display: none; }
+    body.test-mode .scenario-strip { display: none !important; }
+    body.test-mode .stage { padding: 12px 8px 24px; }
 
     .proto-group {
       display: flex;
@@ -163,7 +166,25 @@
     }
     .device-frame.mobile {
       width: 360px;
-      min-height: 780px;
+      height: 800px;
+      max-height: 88vh;
+      min-height: 640px;
+      overflow: hidden;
+    }
+    body.embed-mode .device-frame.mobile,
+    body.test-mode .device-frame.mobile {
+      height: 100vh;
+      max-height: 800px;
+    }
+    .mobile-scroll-wrap {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+    }
+    .device-frame.mobile .mobile-scroll-wrap {
+      overflow-y: auto;
+      overflow-x: hidden;
     }
 
     /* Site layout inside frame */
@@ -196,13 +217,17 @@
       border-bottom: 2px solid var(--primary);
       padding: 10px 16px;
       display: flex;
+      flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
-      gap: 8px;
+      row-gap: 8px;
+      column-gap: 12px;
+      flex-shrink: 0;
     }
     .device-frame.mobile .site-header {
       padding: 8px 10px;
       gap: 6px;
+      flex-wrap: nowrap;
     }
     .brand {
       display: flex;
@@ -214,6 +239,9 @@
       padding: 0;
       text-align: left;
       color: var(--text-main);
+      flex: 0 0 auto;
+    }
+    .device-frame.mobile .brand {
       flex: 1;
       min-width: 0;
     }
@@ -254,6 +282,10 @@
       align-items: center;
       gap: 4px;
       flex-wrap: wrap;
+      order: 3;
+      width: 100%;
+      border-top: 1px solid var(--border);
+      padding-top: 6px;
     }
     .device-frame.mobile .desktop-nav,
     .device-frame.mobile .header-search-desktop { display: none; }
@@ -311,7 +343,7 @@
       background: var(--bg-subtle);
     }
     .device-frame.mobile .site-main {
-      padding: 12px 12px 76px;
+      padding: 12px 12px 24px;
     }
 
     /* Breadcrumbs */
@@ -575,6 +607,7 @@
       padding: 4px 2px;
       justify-content: space-around;
       z-index: 50;
+      flex-shrink: 0;
     }
     .device-frame.mobile .mobile-bottom-nav { display: flex; }
     .bottom-nav-btn {
@@ -598,7 +631,7 @@
       position: absolute;
       inset: 0;
       background: rgba(15, 23, 42, 0.55);
-      z-index: 200;
+      z-index: 250;
       display: flex;
       align-items: center;
       justify-content: center;
@@ -625,11 +658,11 @@
     }
     .drawer-box {
       position: absolute;
-      inset: 0 auto 0 0;
-      width: 310px;
-      max-width: 90%;
+      inset: 0;
+      width: 100%;
+      max-width: 100%;
       background: var(--bg-surface);
-      z-index: 210;
+      z-index: 260;
       padding: 14px;
       overflow-y: auto;
       box-shadow: var(--shadow-md);
@@ -638,7 +671,7 @@
     /* Toast */
     .toast-box {
       position: absolute;
-      bottom: 66px;
+      bottom: 72px;
       right: 16px;
       left: 16px;
       max-width: 420px;
@@ -717,7 +750,7 @@
   <!-- Prototype Toolbar -->
   <div class="proto-bar" id="protoBar">
     <div class="proto-group">
-      <span class="proto-title">Прототип МКОУ «Дубовская СШ № 1» (ЛР № 6)</span>
+      <span class="proto-title">Прототип МКОУ «Дубовская СШ № 1» (v1.2 — Итоговая итерация ЛР № 8)</span>
       <button class="proto-btn active" data-section="screens" onclick="setProtoSection('screens')">Экраны (WF-01 - WF-10)</button>
       <button class="proto-btn" data-section="components" onclick="setProtoSection('components')">Компоненты (C-01 - C-06)</button>
       <button class="proto-btn" data-section="scenarios" onclick="setProtoSection('scenarios')">3 сценария запуска</button>
@@ -726,6 +759,7 @@
     <div class="proto-group">
       <button class="proto-btn" id="btnMob" onclick="setViewport('mobile')">Mobile 360px</button>
       <button class="proto-btn active" id="btnDesk" onclick="setViewport('desktop')">Desktop 1280px</button>
+      <button class="proto-btn" onclick="toggleTestMode(true)" title="Скрыть панель модератора (выход: Alt+M)">Режим участника</button>
       <span class="proto-badge" id="stateBadge">Экран: WF-01 | Состояние: Норма</span>
     </div>
   </div>
@@ -801,11 +835,11 @@
         }
       },
       teachers: [
-        { id: "T-01", name: "Смирнова Ольга Викторовна", role: "Директор школы", subject: "Управление", category: "Высшая категория", edu: "Высшее, ВГСПУ", exp: "24 года / 20 лет", room: "Каб. 201", hours: "Вт, Чт 14:00 - 17:00", phone: "+7 (84458) 3-12-45", email: "school1-dubovka@volganet.ru" },
-        { id: "T-02", name: "Иванова Мария Петровна", role: "Учитель математики и информатики", subject: "Математика", category: "Высшая категория", edu: "Высшее, ВГСПУ", exp: "18 лет / 16 лет", room: "Каб. 304", hours: "Ср 15:00 - 16:30", phone: "+7 (84458) 3-14-22", email: "ivanova.mp@school1-dubovka.ru" },
-        { id: "T-03", name: "Петров Сергей Владимирович", role: "Учитель физики", subject: "Физика", category: "Первая категория", edu: "Высшее, ВолГУ", exp: "11 лет / 9 лет", room: "Каб. 212", hours: "Пт 14:30 - 16:00", phone: "+7 (84458) 3-14-28", email: "petrov.sv@school1-dubovka.ru" },
-        { id: "T-04", name: "Сидорова Елена Александровна", role: "Учитель истории и обществознания", subject: "История", category: "Высшая категория", edu: "Высшее, ВГСПУ", exp: "15 лет / 15 лет", room: "Каб. 108", hours: "Пн 15:00 - 16:30", phone: "+7 (84458) 3-14-19", email: "sidorova.ea@school1-dubovka.ru" },
-        { id: "T-05", name: "Кузнецова Наталья Игоревна", role: "Учитель начальных классов (3 «Б»)", subject: "Начальные классы", category: "Первая категория", edu: "Высшее, МПГУ", exp: "9 лет / 9 лет", room: "Каб. 104", hours: "Чт 13:30 - 15:00", phone: "+7 (84458) 3-14-15", email: "kuznetsova.ni@school1-dubovka.ru" }
+        { id: "T-01", name: "Смирнова Ольга Викторовна", role: "Директор школы", subject: "Управление", disciplines: "Руководство ОО, приём граждан", classes: "1–11 классы (общешкольные вопросы)", category: "Высшая категория", edu: "Высшее, ВГСПУ", exp: "24 года / 20 лет", room: "Каб. 201", hours: "Вт, Чт 14:00 - 17:00", phone: "+7 (84458) 3-12-45", email: "school1-dubovka@volganet.ru" },
+        { id: "T-02", name: "Иванова Мария Петровна", role: "Учитель математики и информатики", subject: "Математика", disciplines: "Алгебра, Геометрия, Информатика", classes: "5 «А», 9 «А», 11 «А»", category: "Высшая категория", edu: "Высшее, ВГСПУ", exp: "18 лет / 16 лет", room: "Каб. 304", hours: "Ср 15:00 - 16:30", phone: "+7 (84458) 3-14-22", email: "ivanova.mp@school1-dubovka.ru" },
+        { id: "T-03", name: "Петров Сергей Владимирович", role: "Учитель физики", subject: "Физика", disciplines: "Физика, Астрономия", classes: "7 «А»–11 «А» (в т.ч. 9 «А»)", category: "Первая категория", edu: "Высшее, ВолГУ", exp: "11 лет / 9 лет", room: "Каб. 212", hours: "Пт 14:30 - 16:00", phone: "+7 (84458) 3-14-28", email: "petrov.sv@school1-dubovka.ru" },
+        { id: "T-04", name: "Сидорова Елена Александровна", role: "Учитель истории и обществознания", subject: "История", disciplines: "История, Обществознание", classes: "5 «А»–9 «А»", category: "Высшая категория", edu: "Высшее, ВГСПУ", exp: "15 лет / 15 лет", room: "Каб. 108", hours: "Пн 15:00 - 16:30", phone: "+7 (84458) 3-14-19", email: "sidorova.ea@school1-dubovka.ru" },
+        { id: "T-05", name: "Кузнецова Наталья Игоревна", role: "Учитель начальных классов (3 «Б»)", subject: "Начальные классы", disciplines: "Математика, Литературное чтение, Окружающий мир", classes: "3 «Б» класс", category: "Первая категория", edu: "Высшее, МПГУ", exp: "9 лет / 9 лет", room: "Каб. 104", hours: "Чт 13:30 - 15:00", phone: "+7 (84458) 3-14-15", email: "kuznetsova.ni@school1-dubovka.ru" }
       ],
       schedule: {
         "9А": {
@@ -837,18 +871,18 @@
           order: "Утвержден постановлением № 114 от 18.02.2025",
           size: "PDF, 1.8 МБ",
           ecp: true,
-          cert: { owner: "Смирнова Ольга Викторовна (Директор)", serial: "00D8 9F12 77E3 4001 A9C2", valid: "10.01.2025 - 10.01.2027", signedAt: "18.02.2025 14:22 MSK", algo: "ГОСТ Р 34.10-2012" },
-          excerpt: "1.1. Муниципальное казенное общеобразовательное учреждение «Дубовская средняя школа № 1» Дубовского муниципального района Волгоградской области является некоммерческой образовательной организацией..."
+          cert: { owner: "Смирнова Ольга Викторовна (Директор)", issuer: "Казначейство России (УЦ ФК)", serial: "00D8 9F12 77E3 4001 A9C2", valid: "10.01.2025 - 10.01.2027", signedAt: "18.02.2025 14:22 MSK", algo: "ГОСТ Р 34.10-2012" },
+          excerpt: "1.1. Муниципальное казенное общеобразовательное учреждение «Дубовская средняя школа № 1» Дубовского муниципального района Волгоградской области является некоммерческой образовательной организацией, осуществляющей обучение по программам НОО, ООО и СОО."
         },
         {
           id: "DOC-02",
-          title: "Правила приёма граждан на обучение по программам НОО, ООО и СОО в 1 класс",
+          title: "Правила приёма граждан на обучение по программам НОО (в 1 класс)",
           cat: "Приём в школу",
           order: "Приказ № 18-ОД от 15.01.2026",
           size: "PDF, 620 КБ",
           ecp: true,
-          cert: { owner: "Смирнова Ольга Викторовна (Директор)", serial: "00D8 9F12 77E3 4001 A9C2", valid: "10.01.2025 - 10.01.2027", signedAt: "15.01.2026 11:40 MSK", algo: "ГОСТ Р 34.10-2012" },
-          excerpt: "Приём заявлений в 1 класс для детей, проживающих на закрепленной территории, начинается 1 апреля 2026 года и завершается 30 июня 2026 года. Для не закрепленных детей прием ведется с 6 июля..."
+          cert: { owner: "Смирнова Ольга Викторовна (Директор)", issuer: "Казначейство России (УЦ ФК)", serial: "00D8 9F12 77E3 4001 A9C2", valid: "10.01.2025 - 10.01.2027", signedAt: "15.01.2026 11:40 MSK", algo: "ГОСТ Р 34.10-2012" },
+          excerpt: "1. Настоящие Правила регламентируют приём граждан в 1 класс МКОУ «Дубовская СШ № 1». 2. Приём заявлений для детей на закреплённой территории: 1 апреля — 30 июня 2026 г. (1 волна); для остальных — с 6 июля до 5 сентября (2 волна) при наличии свободных мест."
         },
         {
           id: "DOC-03",
@@ -857,8 +891,8 @@
           order: "Приказ № 45-ОД от 01.09.2025",
           size: "PDF, 480 КБ",
           ecp: true,
-          cert: { owner: "Смирнова Ольга Викторовна (Директор)", serial: "00D8 9F12 77E3 4001 A9C2", valid: "10.01.2025 - 10.01.2027", signedAt: "01.09.2025 09:15 MSK", algo: "ГОСТ Р 34.10-2012" },
-          excerpt: "Горячее питание обучающихся 1-4 классов осуществляется бесплатно за счет бюджетных средств в соответствии с 273-ФЗ. Цикличное 10-дневное меню публикуется в открытом доступе..."
+          cert: { owner: "Смирнова Ольга Викторовна (Директор)", issuer: "Казначейство России (УЦ ФК)", serial: "00D8 9F12 77E3 4001 A9C2", valid: "10.01.2025 - 10.01.2027", signedAt: "01.09.2025 09:15 MSK", algo: "ГОСТ Р 34.10-2012" },
+          excerpt: "Горячее питание обучающихся 1-4 классов осуществляется бесплатно за счет бюджетных средств в соответствии с 273-ФЗ. Цикличное 10-дневное меню публикуется в открытом доступе ежедневно с указанием калорийности, выхода блюд и аллергенов."
         },
         {
           id: "DOC-04",
@@ -868,7 +902,7 @@
           size: "PDF, 210 КБ",
           ecp: false,
           cert: null,
-          excerpt: "Информационное сообщение о проведении общешкольного благоустройства территории во вторую субботу апреля..."
+          excerpt: "Информационное сообщение о проведении общешкольного благоустройства территории во вторую субботу апреля с участием педагогического коллектива и старшеклассников."
         }
       ],
       attachedStreets: ["московская", "ленина", "юбилейная", "советская", "первомайская"]
@@ -899,6 +933,7 @@
       teacherSearch: "",
       teacherSubject: "Все",
       // WF-07 state
+      docSubsection: "docs",
       docSearch: "",
       docCat: "Все",
       docOnlyEcp: false,
@@ -912,6 +947,9 @@
       formTouched: {},
       formSending: false,
       formSuccess: false,
+      modalPolicy: false,
+      // Test mode (hide moderator bar/hints for participant sessions)
+      testMode: false,
       // Search IA-15
       globalQuery: "",
       // Scenario helper
@@ -991,6 +1029,16 @@
       render();
     }
 
+    function toggleTestMode(enabled) {
+      state.testMode = Boolean(enabled);
+      document.body.classList.toggle("test-mode", state.testMode);
+      if (state.testMode) {
+        state.activeScenario = null;
+        document.getElementById("scenarioStrip").style.display = "none";
+      }
+      render();
+    }
+
     function go(screenId, stateLabel = "Норма") {
       state.protoSection = "screens";
       document.querySelectorAll(".proto-btn[data-section]").forEach(b => {
@@ -1001,11 +1049,17 @@
       state.mobileMenuOpen = false;
       state.modalTeacher = null;
       state.modalDoc = null;
+      state.modalPolicy = false;
+      if (screenId !== "IA-15") state.globalQuery = "";
+      if (screenId === "WF-07") state.docSubsection = "docs";
       if (screenId !== "WF-10") state.formSuccess = false;
       updateBadge();
       render();
+      const wrap = document.querySelector(".mobile-scroll-wrap");
+      if (wrap) wrap.scrollTop = 0;
       const frame = document.getElementById("deviceFrame");
       frame.scrollTop = 0;
+      window.scrollTo(0, 0);
     }
 
     function updateBadge() {
@@ -1098,9 +1152,15 @@
             <button class="btn btn-outline btn-sm" type="submit">Найти</button>
           </form>
           <div class="mobile-actions">
-            <button class="icon-btn" title="Поиск" aria-label="Поиск" onclick="go('IA-15')">Q</button>
-            <button class="icon-btn" title="Позвонить" aria-label="Позвонить" onclick="showToast('Набор номера: +7 (84458) 3-12-45')">Tel</button>
-            <button class="icon-btn" title="Меню разделов" aria-label="Меню разделов" onclick="openMobileMenu()">=</button>
+            <button class="icon-btn" title="Поиск по сайту" aria-label="Поиск" onclick="go('IA-15')">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            </button>
+            <button class="icon-btn" title="Позвонить в приёмную" aria-label="Позвонить" onclick="showToast('Набор номера: +7 (84458) 3-12-45')">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
+            </button>
+            <button class="icon-btn" title="Меню разделов" aria-label="Меню разделов" onclick="openMobileMenu()">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+            </button>
           </div>
         </header>
       `;
@@ -1168,8 +1228,8 @@
         <div class="overlay-backdrop" onclick="if(event.target===this) closeMobileMenu()" style="justify-content:flex-start;padding:0;">
           <div class="drawer-box">
             <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--border);padding-bottom:10px;margin-bottom:12px;">
-              <strong>Меню разделов (WF-02)</strong>
-              <button class="icon-btn" onclick="closeMobileMenu()">X</button>
+              <strong>Меню разделов</strong>
+              <button class="icon-btn" onclick="closeMobileMenu()" aria-label="Закрыть меню">X</button>
             </div>
             <form onsubmit="event.preventDefault(); runGlobalSearch(this.q.value);" style="display:flex;gap:6px;margin-bottom:10px;">
               <input class="input" type="text" name="q" placeholder="Поиск по сайту...">
@@ -1177,18 +1237,18 @@
             </form>
             <button class="btn btn-outline btn-block btn-sm" style="margin-bottom:12px;" onclick="toggleGost()">${state.gostMode ? "Обычная версия" : "Версия для слабовидящих (ГОСТ)"}</button>
 
-            <div style="font-size:11px;font-weight:700;color:var(--text-muted);text-transform:uppercase;margin:8px 0 4px;">Родителям и ученикам (GR-01)</div>
+            <div style="font-size:11px;font-weight:700;color:var(--text-muted);text-transform:uppercase;margin:8px 0 4px;">Родителям и ученикам</div>
             <button class="sidebar-link" onclick="go('WF-03')">Меню на сегодня</button>
             <button class="sidebar-link" onclick="go('WF-04')">Расписание уроков и звонков</button>
             <button class="sidebar-link" onclick="go('WF-05')">Учителя и руководство</button>
 
-            <div style="font-size:11px;font-weight:700;color:var(--text-muted);text-transform:uppercase;margin:10px 0 4px;">Поступающим (GR-02)</div>
+            <div style="font-size:11px;font-weight:700;color:var(--text-muted);text-transform:uppercase;margin:10px 0 4px;">Поступающим</div>
             <button class="sidebar-link" onclick="go('WF-09')">Приём в 1 класс</button>
 
-            <div style="font-size:11px;font-weight:700;color:var(--text-muted);text-transform:uppercase;margin:10px 0 4px;">Сведения об ОО (GR-03)</div>
+            <div style="font-size:11px;font-weight:700;color:var(--text-muted);text-transform:uppercase;margin:10px 0 4px;">Сведения об ОО</div>
             <button class="sidebar-link" onclick="go('WF-07')">Документы школы (с ЭЦП)</button>
 
-            <div style="font-size:11px;font-weight:700;color:var(--text-muted);text-transform:uppercase;margin:10px 0 4px;">Контакты и приёмная (GR-04)</div>
+            <div style="font-size:11px;font-weight:700;color:var(--text-muted);text-transform:uppercase;margin:10px 0 4px;">Контакты и приёмная</div>
             <button class="sidebar-link" onclick="go('WF-10')">Контакты и подать обращение</button>
 
             <hr style="border:none;border-top:1px solid var(--border);margin:12px 0;">
@@ -1201,6 +1261,7 @@
 
     function renderWF01() {
       return `
+        <h1 class="page-title" style="margin-bottom:10px;">Официальный сайт МКОУ «Дубовская СШ № 1»</h1>
         <div class="card" style="border-left:4px solid var(--primary); margin-bottom:14px;">
           <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:8px;">
             <div>
@@ -1228,7 +1289,7 @@
           </div>
           <div class="card card-selectable" onclick="go('WF-05')">
             <div style="font-weight:700;margin-bottom:4px;">Учителя и руководство</div>
-            <div style="font-size:12.5px;color:var(--text-muted);">Кабинеты, часы консультаций, tel:</div>
+            <div style="font-size:12.5px;color:var(--text-muted);">Кабинеты, часы консультаций и телефон</div>
           </div>
           <div class="card card-selectable" onclick="go('WF-07')">
             <div style="font-weight:700;margin-bottom:4px;">Документы школы</div>
@@ -1310,7 +1371,7 @@
       } else if (dayObj.isWeekend) {
         content = `
           <div class="card" style="text-align:center;padding:24px 16px;">
-            <span class="badge badge-warning" style="margin-bottom:8px;">ST-05: Столовая закрыта</span>
+            <span class="badge badge-warning" style="margin-bottom:8px;">Столовая закрыта</span>
             <h2 style="margin:6px 0;">В воскресенье столовая не работает</h2>
             <p style="color:var(--text-muted);max-width:440px;margin:0 auto 14px;">Горячее питание в МКОУ «Дубовская СШ № 1» предоставляется в учебные дни с понедельника по пятницу.</p>
             <button class="btn btn-primary" onclick="selectMenuDate('2026-11-23')">Перейти к меню на понедельник (23.11)</button>
@@ -1327,6 +1388,7 @@
         });
         const totalPrice = visible.reduce((s, d) => s + d.price, 0);
         const totalKcal = visible.reduce((s, d) => s + d.kcal, 0);
+        const pdfName = `menu_${state.menuDate.replace(/-/g, "_")}.pdf + .sig`;
 
         content = `
           <div style="margin-bottom:8px;font-size:12px;font-weight:700;color:var(--text-muted);">ПРИЁМ ПИЩИ</div>
@@ -1337,7 +1399,7 @@
           <div style="margin-bottom:6px;font-size:12px;font-weight:700;color:var(--text-muted);">ФИЛЬТР АЛЛЕРГЕНОВ (СКРЫТЬ БЛЮДА С АЛЛЕРГЕНОМ)</div>
           <div class="chip-row">
             ${[["Рыба","Без рыбы"], ["Молоко","Без молока"], ["Глютен","Без глютена"]].map(([a, lbl]) => `<button class="chip ${state.allergens.includes(a) ? "active" : ""}" onclick="toggleAllergen('${a}')">${lbl}</button>`).join("")}
-            ${state.allergens.length ? `<button class="btn btn-outline btn-sm" onclick="state.allergens=[];render();">Очистить фильтры</button>` : ""}
+            ${state.allergens.length && visible.length > 0 ? `<button class="btn btn-outline btn-sm" onclick="state.allergens=[];render();">Очистить фильтры</button>` : ""}
           </div>
 
           ${hiddenCount > 0 ? `<div class="alert alert-info">Фильтрация рациона: скрыто блюд с выбранным аллергеном: <strong>${hiddenCount}</strong></div>` : ""}
@@ -1348,37 +1410,40 @@
               <p style="font-size:12.5px;color:var(--text-muted);">Снимите один из фильтров аллергенов, чтобы увидеть полный рацион.</p>
               <button class="btn btn-secondary btn-sm" onclick="state.allergens=[];render();">Очистить фильтры</button>
             </div>
-          ` : visible.map(d => `
-            <div class="card" style="margin-bottom:10px;">
-              <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;">
-                <div>
-                  <div style="font-weight:700;font-size:15px;">${d.name}</div>
-                  <div style="font-size:12.5px;color:var(--text-muted);margin-top:2px;">${d.weight} - ${d.kcal} ккал - ${d.bju}</div>
+          ` : `
+            ${visible.map(d => `
+              <div class="card" style="margin-bottom:10px;">
+                <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;">
+                  <div>
+                    <div style="font-weight:700;font-size:15px;">${d.name}</div>
+                    <div style="font-size:12.5px;color:var(--text-muted);margin-top:2px;">${d.weight} - ${d.kcal} ккал - ${d.bju}</div>
+                  </div>
+                  <div style="font-weight:700;font-size:15px;color:var(--primary);white-space:nowrap;">${state.menuGrade === "1-4" ? "0 руб." : d.price + " руб."}</div>
                 </div>
-                <div style="font-weight:700;font-size:15px;color:var(--primary);white-space:nowrap;">${state.menuGrade === "1-4" ? "0 руб." : d.price + " руб."}</div>
+                ${d.allergens.length ? `<div style="margin-top:6px;">${d.allergens.map(al => `<span class="badge badge-warning" style="margin-right:4px;">Аллерген: ${al}</span>`).join("")}</div>` : `<div style="margin-top:6px;"><span class="badge badge-success">Без основных аллергенов</span></div>`}
               </div>
-              ${d.allergens.length ? `<div style="margin-top:6px;">${d.allergens.map(al => `<span class="badge badge-warning" style="margin-right:4px;">Аллерген: ${al}</span>`).join("")}</div>` : `<div style="margin-top:6px;"><span class="badge badge-success">Без основных аллергенов</span></div>`}
-            </div>
-          `).join("")}
+            `).join("")}
 
-          <div class="summary-bar">
-            <div>
-              <div style="font-size:11.5px;opacity:0.9;">КАЛЬКУЛЯЦИЯ ПРИЁМА ПИЩИ (${state.menuMeal.toUpperCase()})</div>
-              <div style="font-size:16px;font-weight:700;">
-                ${state.menuGrade === "1-4" ? `Бесплатно за счёт бюджета (${totalKcal} ккал)` : `Итого за ${state.menuMeal.toLowerCase()}: ${totalPrice} руб. (${totalKcal} ккал)`}
+            <div class="summary-bar">
+              <div>
+                <div style="font-size:11.5px;opacity:0.9;">КАЛЬКУЛЯЦИЯ ПРИЁМА ПИЩИ (${state.menuMeal.toUpperCase()})</div>
+                <div style="font-size:16px;font-weight:700;">
+                  ${state.menuGrade === "1-4" ? `Бесплатно за счёт бюджета (${totalKcal} ккал)` : `Сумма показанных блюд: ${totalPrice} руб. (${totalKcal} ккал)`}
+                </div>
+                ${state.menuMeal === "Обед" && hiddenCount === 0 && visible.length >= 4 ? `<div style="font-size:11px;opacity:0.9;margin-top:2px;">В списке показаны альтернативные горячие блюда на выбор (с рыбой или без); отметьте аллерген для точного расчёта.</div>` : ""}
               </div>
+              <button class="btn btn-outline btn-sm" style="background:#fff;color:var(--primary);" onclick="showToast('Загружен архив с ЭЦП: ${pdfName}')">Скачать с ЭЦП (.pdf + .sig)</button>
             </div>
-            <button class="btn btn-outline btn-sm" style="background:#fff;color:var(--primary);" onclick="showToast('Загружен архив с ЭЦП: menu_2026_11_19.pdf + .sig')">Скачать с ЭЦП (.pdf + .sig)</button>
-          </div>
+          `}
         `;
       }
 
       return `
         <div class="breadcrumbs">
-          <button onclick="go('WF-01')">Главная</button> / <span>Родителям и ученикам</span> / <span>Меню на сегодня</span>
+          <button onclick="go('WF-01')">Главная</button> / <button onclick="go('WF-03')">Родителям и ученикам</button> / <span>Меню на сегодня</span>
         </div>
         <h1 class="page-title">Меню на сегодня</h1>
-        <p class="page-lead">Официальный рацион школьной столовой без скачивания лишних файлов (Концепция В).</p>
+        <p class="page-lead">Официальный рацион школьной столовой по дням с учётом аллергенов и возрастных групп.</p>
 
         <div class="tabs">
           <button class="tab-btn ${state.menuTab === "day" ? "active" : ""}" onclick="state.menuTab='day';render();">Меню дня</button>
@@ -1403,10 +1468,10 @@
       const lessons = (DATA.schedule[state.schedClass] && DATA.schedule[state.schedClass][state.schedDay]) || [];
       return `
         <div class="breadcrumbs">
-          <button onclick="go('WF-01')">Главная</button> / <span>Родителям и ученикам</span> / <span>Расписание уроков</span>
+          <button onclick="go('WF-01')">Главная</button> / <button onclick="go('WF-03')">Родителям и ученикам</button> / <span>Расписание уроков</span>
         </div>
         <h1 class="page-title">Расписание уроков и звонков</h1>
-        <p class="page-lead">Выберите класс и день недели. Нажмите на фамилию учителя, чтобы открыть профиль (WF-06).</p>
+        <p class="page-lead">Выберите класс и день недели. Нажмите на фамилию учителя, чтобы открыть подробный профиль.</p>
 
         <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:12px;">
           <select class="input" style="max-width:200px;" onchange="state.schedClass=this.value;render();">
@@ -1448,52 +1513,77 @@
       render();
     }
 
-    function renderWF05() {
-      const q = state.teacherSearch.trim().toLowerCase();
-      const filtered = DATA.teachers.filter(t => {
+    function getFilteredTeachers() {
+      const q = state.teacherSearch.trim().toLowerCase().replace(/[«»\s]/g, "");
+      const qRaw = state.teacherSearch.trim().toLowerCase();
+      return DATA.teachers.filter(t => {
         const matchSubj = state.teacherSubject === "Все" || t.subject === state.teacherSubject;
-        const matchQ = !q || t.name.toLowerCase().includes(q) || t.role.toLowerCase().includes(q);
+        const hay = `${t.name} ${t.role} ${t.disciplines || ""} ${t.classes || ""}`.toLowerCase();
+        const hayNorm = hay.replace(/[«»\s]/g, "");
+        const matchQ = !qRaw || hay.includes(qRaw) || hayNorm.includes(q);
         return matchSubj && matchQ;
       });
+    }
+
+    function renderTeacherListHTML(filtered) {
+      if (filtered.length === 0) {
+        return `
+          <div class="card" style="text-align:center;padding:24px;">
+            <span class="badge badge-info" style="margin-bottom:8px;">Ничего не найдено</span>
+            <h3 style="margin:6px 0;">По запросу ничего не найдено</h3>
+            <p style="color:var(--text-muted);font-size:13px;">Попробуйте изменить фамилию, предмет или сбросить фильтр.</p>
+            <button class="btn btn-primary btn-sm" onclick="state.teacherSearch='';state.teacherSubject='Все';render();">Очистить фильтры</button>
+          </div>
+        `;
+      }
+      return filtered.map(t => `
+        <div class="card" style="margin-bottom:10px;">
+          <div style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:8px;">
+            <div>
+              <div style="font-weight:700;font-size:15.5px;">${t.name}</div>
+              <div style="color:var(--text-secondary);font-size:13px;">${t.role} — ${t.category}</div>
+              <div style="color:var(--text-secondary);font-size:12.5px;margin-top:3px;"><strong>Предметы:</strong> ${t.disciplines} &nbsp;|&nbsp; <strong>Классы:</strong> ${t.classes}</div>
+              <div style="color:var(--text-muted);font-size:12.5px;margin-top:3px;">${t.room} | Консультации: ${t.hours} | Email: <a href="mailto:${t.email}" onclick="event.preventDefault(); showToast('Почтовый клиент: ${t.email}')">${t.email}</a></div>
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <a class="btn btn-outline btn-sm" href="tel:${t.phone.replace(/[^+\d]/g,'')}" onclick="event.preventDefault(); showToast('Вызов преподавателя: ${t.phone}')">Позвонить</a>
+              <button class="btn btn-primary btn-sm" onclick="openTeacherModal('${t.id}')">Подробнее</button>
+            </div>
+          </div>
+        </div>
+      `).join("");
+    }
+
+    function onTeacherSearchInput(val) {
+      state.teacherSearch = val;
+      const filtered = getFilteredTeachers();
+      const box = document.getElementById("teacherResults");
+      const cnt = document.getElementById("teacherCount");
+      if (cnt) cnt.textContent = `Найдено: ${filtered.length} из ${DATA.teachers.length}.`;
+      if (box) box.innerHTML = renderTeacherListHTML(filtered);
+      else render();
+    }
+
+    function renderWF05() {
+      const filtered = getFilteredTeachers();
       const subjects = ["Все", "Управление", "Математика", "Физика", "История", "Начальные классы"];
 
       return `
         <div class="breadcrumbs">
-          <button onclick="go('WF-01')">Главная</button> / <span>Сведения об ОО</span> / <span>Учителя и руководство</span>
+          <button onclick="go('WF-01')">Главная</button> / <button onclick="go('WF-07');state.docSubsection='basic';render();">Сведения об ОО</button> / <span>Учителя и руководство</span>
         </div>
         <h1 class="page-title">Учителя и руководство</h1>
-        <p class="page-lead">Адаптивный карточный реестр без горизонтальной прокрутки (REQ-04). Найдено: ${filtered.length} из ${DATA.teachers.length}.</p>
+        <p class="page-lead">Карточный реестр педагогического состава и администрации. <span id="teacherCount">Найдено: ${filtered.length} из ${DATA.teachers.length}.</span></p>
 
         <div class="field">
-          <input class="input" type="text" value="${escapeHtml(state.teacherSearch)}" placeholder="Поиск по фамилии или должности (например, Иванова)..." oninput="state.teacherSearch=this.value;render();">
+          <input class="input" type="text" value="${escapeHtml(state.teacherSearch)}" placeholder="Поиск по фамилии, предмету или классу (например, Иванова, алгебра, 9А)..." oninput="onTeacherSearchInput(this.value)">
         </div>
 
         <div class="chip-row">
           ${subjects.map(s => `<button class="chip ${state.teacherSubject === s ? "active" : ""}" onclick="state.teacherSubject='${s}';render();">${s}</button>`).join("")}
         </div>
 
-        ${filtered.length === 0 ? `
-          <div class="card" style="text-align:center;padding:24px;">
-            <span class="badge badge-info" style="margin-bottom:8px;">ST-02: Пустой результат</span>
-            <h3 style="margin:6px 0;">По запросу ничего не найдено</h3>
-            <p style="color:var(--text-muted);font-size:13px;">Попробуйте изменить фамилию или сбросить фильтр по предметам.</p>
-            <button class="btn btn-primary btn-sm" onclick="state.teacherSearch='';state.teacherSubject='Все';render();">Очистить фильтры</button>
-          </div>
-        ` : filtered.map(t => `
-          <div class="card" style="margin-bottom:10px;">
-            <div style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:8px;">
-              <div>
-                <div style="font-weight:700;font-size:15.5px;">${t.name}</div>
-                <div style="color:var(--text-secondary);font-size:13px;">${t.role} - ${t.category}</div>
-                <div style="color:var(--text-muted);font-size:12.5px;margin-top:3px;">${t.room} | Консультации: ${t.hours}</div>
-              </div>
-              <div style="display:flex;gap:8px;flex-wrap:wrap;">
-                <a class="btn btn-outline btn-sm" href="tel:${t.phone.replace(/[^+\d]/g,'')}" onclick="event.preventDefault(); showToast('Вызов преподавателя: ${t.phone}')">Позвонить</a>
-                <button class="btn btn-primary btn-sm" onclick="openTeacherModal('${t.id}')">Подробнее</button>
-              </div>
-            </div>
-          </div>
-        `).join("")}
+        <div id="teacherResults">${renderTeacherListHTML(filtered)}</div>
       `;
     }
 
@@ -1504,58 +1594,125 @@
         <div class="overlay-backdrop sheet-mode" onclick="if(event.target===this){state.modalTeacher=null;state.activeState='Норма';updateBadge();render();}">
           <div class="modal-box" role="dialog" aria-modal="true">
             <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--border);padding-bottom:10px;margin-bottom:12px;">
-              <strong>Профиль педагога (WF-06)</strong>
-              <button class="icon-btn" onclick="state.modalTeacher=null;state.activeState='Норма';updateBadge();render();">X</button>
+              <strong>Профиль педагога</strong>
+              <button class="icon-btn" onclick="state.modalTeacher=null;state.activeState='Норма';updateBadge();render();" aria-label="Закрыть">X</button>
             </div>
             <h2 style="margin:0 0 4px;font-size:18px;">${t.name}</h2>
             <p style="margin:0 0 12px;color:var(--text-muted);">${t.role}</p>
             <div class="card" style="background:var(--bg-subtle);margin-bottom:12px;font-size:13px;">
+              <div><strong>Предметы:</strong> ${t.disciplines}</div>
+              <div><strong>Классы:</strong> ${t.classes}</div>
               <div><strong>Кабинет:</strong> ${t.room}</div>
               <div><strong>Образование:</strong> ${t.edu}</div>
               <div><strong>Квалификация:</strong> ${t.category}</div>
               <div><strong>Стаж (общий / пед.):</strong> ${t.exp}</div>
               <div><strong>Часы консультаций:</strong> ${t.hours}</div>
+              <div><strong>Электронная почта:</strong> <a href="mailto:${t.email}" onclick="event.preventDefault(); showToast('Почтовый клиент: ${t.email}')">${t.email}</a></div>
             </div>
             <div style="display:flex;gap:8px;flex-wrap:wrap;">
               <a class="btn btn-primary" style="flex:1;" href="tel:${t.phone.replace(/[^+\d]/g,'')}" onclick="event.preventDefault(); showToast('Набор номера в ОС: ${t.phone}')">Позвонить: ${t.phone}</a>
-              <a class="btn btn-secondary" style="flex:1;" href="mailto:${t.email}" onclick="event.preventDefault(); showToast('Почтовый клиент: ${t.email}')">Написать на email</a>
+              <a class="btn btn-secondary" style="flex:1;" href="mailto:${t.email}" onclick="event.preventDefault(); showToast('Почтовый клиент: ${t.email}')">Написать: ${t.email}</a>
             </div>
           </div>
         </div>
       `;
     }
 
-    function renderWF07() {
+    function getFilteredDocs() {
       const q = state.docSearch.trim().toLowerCase();
-      const filtered = DATA.documents.filter(d => {
+      return DATA.documents.filter(d => {
         const matchCat = state.docCat === "Все" || d.cat === state.docCat;
         const matchEcp = !state.docOnlyEcp || d.ecp;
         const matchQ = !q || d.title.toLowerCase().includes(q) || d.order.toLowerCase().includes(q);
         return matchCat && matchEcp && matchQ;
       });
+    }
+
+    function renderDocListHTML(filtered) {
+      if (filtered.length === 0) {
+        return `
+          <div class="card" style="text-align:center;padding:24px;">
+            <span class="badge badge-info" style="margin-bottom:8px;">Ничего не найдено</span>
+            <h3 style="margin:6px 0;">По запросу ничего не найдено</h3>
+            <p style="color:var(--text-muted);font-size:13px;">Попробуйте снять фильтр «Только с ЭЦП» или очистить строку поиска.</p>
+            <button class="btn btn-primary btn-sm" onclick="state.docSearch='';state.docCat='Все';state.docOnlyEcp=false;render();">Очистить фильтры</button>
+          </div>
+        `;
+      }
+      return filtered.map(d => `
+        <div class="card" style="margin-bottom:10px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;margin-bottom:4px;">
+            <span class="badge badge-info">${d.cat}</span>
+            ${d.ecp ? `<span class="badge badge-success">Подписано ЭЦП</span>` : `<span class="badge badge-warning">Без ЭЦП (инф.)</span>`}
+          </div>
+          <div style="font-weight:700;font-size:15px;margin-bottom:3px;">${d.title}</div>
+          <div style="font-size:12.5px;color:var(--text-muted);margin-bottom:10px;">${d.order} - ${d.size}</div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button class="btn btn-primary btn-sm" onclick="openDocModal('${d.id}', 'text')">Просмотр</button>
+            ${d.ecp ? `<button class="btn btn-outline btn-sm" onclick="openDocModal('${d.id}', 'ecp')">Проверить ЭЦП</button>` : ""}
+            <button class="btn btn-secondary btn-sm" onclick="showToast('Загрузка: ${d.id}.pdf${d.ecp ? " + .sig" : ""}')">${d.ecp ? "Скачать с ЭЦП" : "Скачать PDF"}</button>
+          </div>
+        </div>
+      `).join("");
+    }
+
+    function onDocSearchInput(val) {
+      state.docSearch = val;
+      const box = document.getElementById("docResults");
+      if (box) box.innerHTML = renderDocListHTML(getFilteredDocs());
+      else render();
+    }
+
+    function renderWF07() {
+      const filtered = getFilteredDocs();
       const cats = ["Все", "Устав и лицензия", "Приём в школу", "Питание", "Приказы"];
+      const isBasic = state.docSubsection === "basic";
 
       return `
         <div class="breadcrumbs">
-          <button onclick="go('WF-01')">Главная</button> / <span>Сведения об ОО</span> / <span>Документы школы</span>
+          <button onclick="go('WF-01')">Главная</button> / <button onclick="state.docSubsection='basic';render();">Сведения об ОО</button> / <span>${isBasic ? "Основные сведения" : "Документы школы"}</span>
         </div>
-        <h1 class="page-title">Документы школы</h1>
-        <p class="page-lead">Обязательные локальные нормативные акты по ст. 29 273-ФЗ с проверкой ЭЦП (REQ-05).</p>
+        <h1 class="page-title">${isBasic ? "Основные сведения об организации" : "Документы школы"}</h1>
+        <p class="page-lead">${isBasic ? "Официальные реквизиты, учредители, адреса и режим работы по ст. 29 273-ФЗ." : "Обязательные локальные нормативные акты по ст. 29 273-ФЗ с проверкой ЭЦП."}</p>
 
         <div class="two-col-desktop">
           <aside class="sidebar-menu">
             <div style="font-size:11.5px;font-weight:700;color:var(--text-muted);padding:6px 10px;">СВЕДЕНИЯ ОБ ОО</div>
-            <button class="sidebar-link" onclick="showToast('Подраздел: Основные сведения (реквизиты на странице Контакты)')">Основные сведения</button>
-            <button class="sidebar-link active">Документы</button>
+            <button class="sidebar-link ${isBasic ? "active" : ""}" onclick="state.docSubsection='basic';state.activeState='Сведения: Основные';updateBadge();render();">Основные сведения</button>
+            <button class="sidebar-link ${!isBasic ? "active" : ""}" onclick="state.docSubsection='docs';state.activeState='Норма';updateBadge();render();">Документы</button>
             <button class="sidebar-link" onclick="go('WF-05')">Учителя и руководство</button>
             <button class="sidebar-link" onclick="go('WF-03')">Организация питания</button>
             <button class="sidebar-link" onclick="go('WF-09')">Вакантные места</button>
           </aside>
+          ${isBasic ? `
+            <div>
+              <div class="card" style="margin-bottom:12px;">
+                <h2 style="font-size:16px;margin-top:0;">Полное и сокращённое наименование</h2>
+                <p style="margin:0 0 8px;"><strong>Полное наименование:</strong> Муниципальное казённое общеобразовательное учреждение «Дубовская средняя школа № 1» Дубовского муниципального района Волгоградской области</p>
+                <p style="margin:0 0 8px;"><strong>Сокращённое наименование:</strong> МКОУ «Дубовская СШ № 1»</p>
+                <p style="margin:0 0 8px;"><strong>Дата создания:</strong> 01 сентября 1936 года</p>
+                <p style="margin:0;"><strong>Учредитель:</strong> Администрация Дубовского муниципального района Волгоградской области</p>
+              </div>
+              <div class="card" style="margin-bottom:12px;">
+                <h2 style="font-size:16px;margin-top:0;">Адрес, режим работы и контакты</h2>
+                <p style="margin:0 0 6px;"><strong>Юридический и фактический адрес:</strong> 404002, Волгоградская область, г. Дубовка, ул. Московская, д. 1</p>
+                <p style="margin:0 0 6px;"><strong>Режим работы:</strong> Пн–Пт 08:00–17:00, Сб 08:00–14:00 (учебные занятия в 1 смену)</p>
+                <p style="margin:0 0 6px;"><strong>Телефон приёмной:</strong> <a href="tel:+78445831245" onclick="event.preventDefault(); showToast('Набор номера: +7 (84458) 3-12-45')">+7 (84458) 3-12-45</a></p>
+                <p style="margin:0;"><strong>Электронная почта:</strong> <a href="mailto:school1-dubovka@volganet.ru" onclick="event.preventDefault(); showToast('Открытие почты: school1-dubovka@volganet.ru')">school1-dubovka@volganet.ru</a></p>
+              </div>
+              <div class="card">
+                <h2 style="font-size:16px;margin-top:0;">Реквизиты и лицензирование</h2>
+                <p style="margin:0 0 6px;"><strong>ИНН / КПП:</strong> 3405008124 / 340501001 &nbsp;|&nbsp; <strong>ОГРН:</strong> 1023405364120</p>
+                <p style="margin:0 0 10px;"><strong>Лицензия на образовательную деятельность:</strong> № Л035-01239-34/00231412</p>
+                <button class="btn btn-primary btn-sm" onclick="state.docSubsection='docs';state.activeState='Норма';updateBadge();render();">Перейти к реестру документов с ЭЦП</button>
+              </div>
+            </div>
+          ` : `
           <div>
             <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
-              <input class="input" style="flex:1;min-width:200px;" type="text" value="${escapeHtml(state.docSearch)}" placeholder="Найти документ (например, Устав или приказ)..." oninput="state.docSearch=this.value;render();">
+              <input class="input" style="flex:1;min-width:200px;" type="text" value="${escapeHtml(state.docSearch)}" placeholder="Найти документ (например, Устав или приказ)..." oninput="onDocSearchInput(this.value)">
               <label style="display:flex;align-items:center;gap:6px;padding:0 10px;border:1px solid var(--border-strong);border-radius:6px;background:#fff;cursor:pointer;min-height:44px;font-size:13px;">
-                <input type="checkbox" ${state.docOnlyEcp ? "checked" : ""} onchange="state.docOnlyEcp=this.checked;render();"> Только с ЭЦП
+                <input type="checkbox" ${state.docOnlyEcp ? "checked" : ""} onchange="state.docOnlyEcp=this.checked;onDocSearchInput(state.docSearch);"> Только с ЭЦП
               </label>
             </div>
 
@@ -1563,29 +1720,9 @@
               ${cats.map(c => `<button class="chip ${state.docCat === c ? "active" : ""}" onclick="state.docCat='${c}';render();">${c}</button>`).join("")}
             </div>
 
-            ${filtered.length === 0 ? `
-              <div class="card" style="text-align:center;padding:24px;">
-                <span class="badge badge-info" style="margin-bottom:8px;">ST-02: Пустой результат</span>
-                <h3 style="margin:6px 0;">По запросу ничего не найдено</h3>
-                <p style="color:var(--text-muted);font-size:13px;">Попробуйте снять фильтр «Только с ЭЦП» или очистить строку поиска.</p>
-                <button class="btn btn-primary btn-sm" onclick="state.docSearch='';state.docCat='Все';state.docOnlyEcp=false;render();">Очистить фильтры</button>
-              </div>
-            ` : filtered.map(d => `
-              <div class="card" style="margin-bottom:10px;">
-                <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;margin-bottom:4px;">
-                  <span class="badge badge-info">${d.cat}</span>
-                  ${d.ecp ? `<span class="badge badge-success">Подписано ЭЦП</span>` : `<span class="badge badge-warning">Без ЭЦП (инф.)</span>`}
-                </div>
-                <div style="font-weight:700;font-size:15px;margin-bottom:3px;">${d.title}</div>
-                <div style="font-size:12.5px;color:var(--text-muted);margin-bottom:10px;">${d.order} - ${d.size}</div>
-                <div style="display:flex;gap:8px;flex-wrap:wrap;">
-                  <button class="btn btn-primary btn-sm" onclick="openDocModal('${d.id}', 'text')">Просмотр</button>
-                  ${d.ecp ? `<button class="btn btn-outline btn-sm" onclick="openDocModal('${d.id}', 'ecp')">Проверить ЭЦП</button>` : ""}
-                  <button class="btn btn-secondary btn-sm" onclick="showToast('Загрузка: ${d.id}.pdf${d.ecp ? " + .sig" : ""}')">${d.ecp ? "Скачать с ЭЦП" : "Скачать PDF"}</button>
-                </div>
-              </div>
-            `).join("")}
+            <div id="docResults">${renderDocListHTML(filtered)}</div>
           </div>
+          `}
         </div>
       `;
     }
@@ -1605,8 +1742,8 @@
         <div class="overlay-backdrop" onclick="if(event.target===this){state.modalDoc=null;state.activeState='Норма';updateBadge();render();}">
           <div class="modal-box" role="dialog" aria-modal="true">
             <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--border);padding-bottom:10px;margin-bottom:12px;">
-              <strong>Предпросмотр документа (WF-08)</strong>
-              <button class="icon-btn" onclick="state.modalDoc=null;state.activeState='Норма';updateBadge();render();">X</button>
+              <strong>Предпросмотр документа</strong>
+              <button class="icon-btn" onclick="state.modalDoc=null;state.activeState='Норма';updateBadge();render();" aria-label="Закрыть">X</button>
             </div>
             <h3 style="margin:0 0 4px;">${d.title}</h3>
             <div style="font-size:12px;color:var(--text-muted);margin-bottom:10px;">${d.order}</div>
@@ -1626,6 +1763,7 @@
               </div>
               <div class="card" style="background:var(--bg-subtle);margin-bottom:12px;font-size:13px;">
                 <div><strong>Владелец сертификата:</strong> ${d.cert.owner}</div>
+                <div><strong>Удостоверяющий центр:</strong> ${d.cert.issuer || "Казначейство России (УЦ ФК)"}</div>
                 <div><strong>Организация:</strong> МКОУ «Дубовская СШ № 1» (ИНН 3405008124)</div>
                 <div><strong>Серийный номер:</strong> ${d.cert.serial}</div>
                 <div><strong>Срок действия:</strong> ${d.cert.valid}</div>
@@ -1728,26 +1866,53 @@
       }
     }
 
+    function syncFormValidationDOM(key) {
+      const idMap = { name: "fName", email: "fEmail", message: "fMsg" };
+      const inputEl = document.getElementById(idMap[key]);
+      const msgEl = document.getElementById("err-" + key);
+      const errText = state.formErrors[key];
+      if (inputEl) inputEl.classList.toggle("is-error", Boolean(errText));
+      if (msgEl) {
+        if (errText) {
+          msgEl.className = "field-error";
+          msgEl.textContent = errText;
+        } else if (key === "email") {
+          msgEl.className = "field-hint";
+          msgEl.textContent = "На этот адрес придёт регистрационный талон";
+        } else {
+          msgEl.className = "";
+          msgEl.textContent = "";
+        }
+      }
+      const banner = document.getElementById("errBanner");
+      if (banner) {
+        banner.style.display = Object.keys(state.formErrors).length > 0 ? "block" : "none";
+      }
+      const badge = document.getElementById("draftBadge");
+      if (badge && state.form.savedAt) {
+        badge.textContent = "Черновик сохранён в браузере (" + state.form.savedAt + ")";
+      }
+      if (Object.keys(state.formErrors).length > 0) {
+        state.activeState = "ST-03a Ошибка валидации";
+      } else if (state.form.consent) {
+        state.activeState = "Норма";
+      }
+      updateBadge();
+    }
+
     function onFormInput(key, val) {
       state.form[key] = val;
       saveDraft();
       if (state.formTouched[key]) {
         validateField(key);
-        render();
-      } else {
-        const badge = document.getElementById("draftBadge");
-        if (badge) badge.textContent = "Черновик сохранён в sessionStorage (" + state.form.savedAt + ")";
       }
+      syncFormValidationDOM(key);
     }
 
     function onFormBlur(key) {
       state.formTouched[key] = true;
       validateField(key);
-      if (Object.keys(state.formErrors).length > 0) {
-        state.activeState = "ST-03a Ошибка валидации";
-        updateBadge();
-      }
-      render();
+      syncFormValidationDOM(key);
     }
 
     function submitReceptionForm() {
@@ -1790,7 +1955,7 @@
             <button onclick="go('WF-01')">Главная</button> / <button onclick="state.formSuccess=false;render();">Контакты и приёмная</button> / <span>Обращение принято</span>
           </div>
           <div class="card" style="max-width:620px;margin:12px auto;text-align:center;padding:26px 20px;">
-            <span class="badge badge-success" style="margin-bottom:8px;">ST-04 / IA-14: Запрос зарегистрирован</span>
+            <span class="badge badge-success" style="margin-bottom:8px;">Запрос зарегистрирован</span>
             <h1 class="page-title" style="margin-top:4px;">Обращение принято в работу</h1>
             <p style="color:var(--text-secondary);">Электронное обращение зарегистрировано канцелярией МКОУ «Дубовская СШ № 1» по 59-ФЗ.</p>
             <div class="card" style="background:var(--bg-subtle);margin:14px 0;text-align:left;">
@@ -1799,14 +1964,16 @@
                 <button class="btn btn-outline btn-sm" onclick="showToast('Номер #2026-0412 скопирован в буфер обмена')">Копировать номер</button>
               </div>
               <div style="font-size:13px;color:var(--text-muted);margin-top:6px;">
-                Заявитель: ${escapeHtml(state.form.name)}<br>
-                Ответ направится на: ${escapeHtml(state.form.email)}<br>
-                Срок рассмотрения: до 30 календарных дней.
+                <strong>Заявитель:</strong> ${escapeHtml(state.form.name)}<br>
+                <strong>Ответ направится на:</strong> ${escapeHtml(state.form.email)}<br>
+                <strong>Тема:</strong> ${escapeHtml(state.form.topic)}<br>
+                <strong>Текст обращения:</strong> ${escapeHtml(state.form.message)}<br>
+                <strong>Срок рассмотрения:</strong> до 30 календарных дней.
               </div>
             </div>
             <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;">
-              <button class="btn btn-primary" onclick="clearDraft();go('WF-01');">Вернуться на главную</button>
-              <button class="btn btn-outline" onclick="clearDraft();state.formSuccess=false;render();">Отправить ещё одно</button>
+              <button class="btn btn-primary" onclick="clearDraft();state.formSuccess=false;state.activeState='Норма';go('WF-01');">Вернуться на главную</button>
+              <button class="btn btn-outline" onclick="clearDraft();state.formSuccess=false;state.activeState='Норма';updateBadge();render();">Отправить ещё одно</button>
             </div>
           </div>
         `;
@@ -1819,7 +1986,7 @@
           <button onclick="go('WF-01')">Главная</button> / <span>Контакты и приёмная</span>
         </div>
         <h1 class="page-title">Контакты и электронная приёмная</h1>
-        <p class="page-lead">Оперативная связь по протоколу tel: и официальная подача обращений директору школы.</p>
+        <p class="page-lead">Оперативная связь с приёмной по телефону и официальная подача обращений директору школы.</p>
 
         <div class="two-col-equal">
           <div class="card">
@@ -1850,25 +2017,23 @@
           <div class="card">
             <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;margin-bottom:8px;">
               <h2 style="font-size:16px;margin:0;">Подать обращение директору</h2>
-              <span class="badge badge-info" id="draftBadge">${state.form.savedAt ? "Черновик сохранён в sessionStorage (" + state.form.savedAt + ")" : "Автосохранение в sessionStorage"}</span>
+              <span class="badge badge-info" id="draftBadge">${state.form.savedAt ? "Черновик сохранён в браузере (" + state.form.savedAt + ")" : "Автосохранение черновика"}</span>
             </div>
 
-            ${hasErrors ? `
-              <div class="alert alert-danger">
-                <strong>ST-03a: Обращение не отправлено.</strong> Проверьте выделенные поля - набранный текст сохранён в браузере.
-              </div>
-            ` : ""}
+            <div id="errBanner" class="alert alert-danger" style="display:${hasErrors ? "block" : "none"};">
+              <strong>Обращение не отправлено.</strong> Проверьте выделенные поля — набранный текст сохранён в браузере.
+            </div>
 
             <div class="field">
               <label for="fName">Ф.И.О. заявителя *</label>
               <input id="fName" class="input ${state.formErrors.name ? "is-error" : ""}" type="text" value="${escapeHtml(state.form.name)}" placeholder="Например, Ковалёв Михаил Сергеевич" oninput="onFormInput('name', this.value)" onblur="onFormBlur('name')">
-              ${state.formErrors.name ? `<div class="field-error">${state.formErrors.name}</div>` : ""}
+              <div id="err-name" class="${state.formErrors.name ? "field-error" : ""}">${state.formErrors.name || ""}</div>
             </div>
 
             <div class="field">
               <label for="fEmail">Электронная почта (Email) *</label>
               <input id="fEmail" class="input ${state.formErrors.email ? "is-error" : ""}" type="email" value="${escapeHtml(state.form.email)}" placeholder="name@yandex.ru" oninput="onFormInput('email', this.value)" onblur="onFormBlur('email')">
-              ${state.formErrors.email ? `<div class="field-error">${state.formErrors.email}</div>` : `<div class="field-hint">На этот адрес придёт регистрационный талон</div>`}
+              <div id="err-email" class="${state.formErrors.email ? "field-error" : "field-hint"}">${state.formErrors.email || "На этот адрес придёт регистрационный талон"}</div>
             </div>
 
             <div class="field">
@@ -1881,22 +2046,53 @@
             <div class="field">
               <label for="fMsg">Текст обращения *</label>
               <textarea id="fMsg" rows="4" class="input ${state.formErrors.message ? "is-error" : ""}" placeholder="Опишите ваш вопрос или предложение (минимум 10 символов)..." oninput="onFormInput('message', this.value)" onblur="onFormBlur('message')">${escapeHtml(state.form.message)}</textarea>
-              ${state.formErrors.message ? `<div class="field-error">${state.formErrors.message}</div>` : ""}
+              <div id="err-message" class="${state.formErrors.message ? "field-error" : ""}">${state.formErrors.message || ""}</div>
             </div>
 
             <div class="field">
               <label style="display:flex;align-items:flex-start;gap:8px;font-weight:400;cursor:pointer;">
-                <input id="consentCb" type="checkbox" style="margin-top:3px;" ${state.form.consent ? "checked" : ""} onchange="state.form.consent=this.checked;saveDraft();render();">
-                <span>Согласен на обработку персональных данных согласно <a href="#" onclick="event.preventDefault();showToast('Политика обработки ПДн МКОУ Дубовская СШ № 1 (152-ФЗ)')">Политике 152-ФЗ</a> *</span>
+                <input id="consentCb" type="checkbox" style="margin-top:3px;" ${state.form.consent ? "checked" : ""} onchange="state.form.consent=this.checked;state.activeState=this.checked?'Норма':'Ожидание согласия (152-ФЗ)';saveDraft();render();">
+                <span>Согласен на обработку персональных данных согласно <a href="#" onclick="event.preventDefault();openPolicyModal()">Политике 152-ФЗ</a> *</span>
               </label>
-              ${!state.form.consent ? `<div class="field-hint">Кнопка отправки разблокируется после отметки согласия с 152-ФЗ (ST-05).</div>` : ""}
+              ${!state.form.consent ? `<div class="field-hint">Кнопка отправки разблокируется после отметки согласия с Политикой обработки ПДн (152-ФЗ).</div>` : ""}
             </div>
 
             <div style="display:flex;gap:8px;flex-wrap:wrap;">
-              <button class="btn ${!state.form.consent ? "btn-disabled" : "btn-primary"}" style="flex:1;" ${state.formSending ? "disabled" : ""} onclick="submitReceptionForm()">
+              <button class="btn ${!state.form.consent ? "btn-disabled" : "btn-primary"}" style="flex:1;" ${!state.form.consent || state.formSending ? 'disabled aria-disabled="true"' : ""} onclick="submitReceptionForm()">
                 ${state.formSending ? "Отправка..." : "Отправить обращение"}
               </button>
-              <button class="btn btn-outline" type="button" onclick="clearDraft()">Очистить</button>
+              <button class="btn btn-outline" type="button" onclick="clearDraft();state.activeState='Норма';updateBadge();">Очистить</button>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function openPolicyModal() {
+      state.modalPolicy = true;
+      state.activeState = "Модал 152-ФЗ";
+      updateBadge();
+      render();
+    }
+
+    function renderPolicyModal() {
+      if (!state.modalPolicy) return "";
+      return `
+        <div class="overlay-backdrop" onclick="if(event.target===this){state.modalPolicy=false;state.activeState='Норма';updateBadge();render();}">
+          <div class="modal-box" role="dialog" aria-modal="true" aria-label="Политика обработки персональных данных">
+            <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--border);padding-bottom:10px;margin-bottom:12px;">
+              <strong>Политика обработки персональных данных (152-ФЗ)</strong>
+              <button class="icon-btn" onclick="state.modalPolicy=false;state.activeState='Норма';updateBadge();render();" aria-label="Закрыть">X</button>
+            </div>
+            <div style="font-size:13px;color:var(--text-secondary);line-height:1.5;">
+              <p style="margin-top:0;"><strong>1. Оператор персональных данных:</strong> МКОУ «Дубовская средняя школа № 1» (404002, Волгоградская область, г. Дубовка, ул. Московская, д. 1, ИНН 3405008124).</p>
+              <p><strong>2. Цели обработки:</strong> регистрация, рассмотрение и подготовка официального ответа на электронные обращения граждан в соответствии с Федеральным законом № 59-ФЗ и № 152-ФЗ «О персональных данных».</p>
+              <p><strong>3. Состав обрабатываемых данных:</strong> Ф.И.О. заявителя, адрес электронной почты, телефон (при наличии) и текст обращения.</p>
+              <p style="margin-bottom:12px;"><strong>4. Срок хранения и отзыв:</strong> данные хранятся в течение срока рассмотрения обращения и установленного архивного срока. Отзыв согласия направляется в канцелярию школы или на email school1-dubovka@volganet.ru.</p>
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;">
+              <button class="btn btn-outline" onclick="state.modalPolicy=false;state.activeState='Норма';updateBadge();render();">Закрыть</button>
+              <button class="btn btn-primary" onclick="state.form.consent=true;state.modalPolicy=false;state.activeState='Норма';saveDraft();updateBadge();render();">Ознакомлен(а) и согласен(на)</button>
             </div>
           </div>
         </div>
@@ -1910,35 +2106,57 @@
 
     function renderIA15() {
       const q = state.globalQuery.trim().toLowerCase();
+      const qNorm = q.replace(/[«»\s]/g, "");
       const hits = [];
       if (q) {
+        const sections = [
+          { title: "Меню на сегодня", sub: "Завтрак, обед, полдник, питание, столовая и фильтр аллергенов", kw: "меню питание столовая обед завтрак полдник аллерген рыба молоко глютен", action: "go('WF-03')" },
+          { title: "Расписание уроков и звонков", sub: "Расписание занятий (алгебра, физика, история, 9 «А», 3 «Б»)", kw: "расписание уроки звонки алгебра физика история математика 9а 3б классы", action: "go('WF-04')" },
+          { title: "Приём в 1 класс", sub: "Свободные места, проверка закреплённой улицы и чек-лист документов", kw: "прием приём 1 класс поступающим зачисление улица микрорайон", action: "go('WF-09')" },
+          { title: "Контакты и электронная приёмная", sub: "Телефоны приёмной, адрес, график директора и подача обращения", kw: "контакты приёмная телефон обращение директор письмо 152-фз", action: "go('WF-10')" },
+          { title: "Документы школы (с ЭЦП)", sub: "Устав, приказы, правила приёма, положение о питании и проверка ЭЦП", kw: "документы эцп устав лицензия приказ сведения оо", action: "go('WF-07')" }
+        ];
+        sections.forEach(s => {
+          const hay = (s.title + " " + s.sub + " " + s.kw).toLowerCase();
+          if (hay.includes(q) || hay.replace(/[«»\s]/g, "").includes(qNorm)) {
+            hits.push({ type: "Раздел сайта", title: s.title, sub: s.sub, action: s.action });
+          }
+        });
         DATA.teachers.forEach(t => {
-          if (t.name.toLowerCase().includes(q) || t.role.toLowerCase().includes(q)) {
-            hits.push({ type: "Учитель", title: t.name, sub: t.role + " - " + t.room, action: `openTeacherModal('${t.id}')` });
+          const hay = `${t.name} ${t.role} ${t.disciplines || ""} ${t.classes || ""}`.toLowerCase();
+          if (hay.includes(q) || hay.replace(/[«»\s]/g, "").includes(qNorm)) {
+            hits.push({ type: "Учитель", title: t.name, sub: `${t.disciplines} (${t.classes}) • ${t.room} • ${t.hours}`, action: `openTeacherModal('${t.id}')` });
           }
         });
         DATA.documents.forEach(d => {
-          if (d.title.toLowerCase().includes(q) || d.cat.toLowerCase().includes(q)) {
+          const hay = `${d.title} ${d.cat} ${d.order}`.toLowerCase();
+          if (hay.includes(q)) {
             hits.push({ type: "Документ", title: d.title, sub: d.order, action: `openDocModal('${d.id}','text')` });
           }
         });
-        Object.values(DATA.menu["2026-11-19"].meals).flat().forEach(m => {
-          if (m.name.toLowerCase().includes(q)) {
-            hits.push({ type: "Меню", title: m.name, sub: `${m.weight}, ${m.price} руб.`, action: `go('WF-03')` });
-          }
+        Object.entries(DATA.menu).forEach(([dateKey, dayObj]) => {
+          if (dayObj.isWeekend) return;
+          Object.entries(dayObj.meals).forEach(([mealName, dishes]) => {
+            dishes.forEach(m => {
+              const hay = `${m.name} ${mealName} питание меню`.toLowerCase();
+              if (hay.includes(q)) {
+                hits.push({ type: `Меню (${dayObj.label}, ${mealName})`, title: m.name, sub: `${m.weight}, ${m.price} руб., ${m.kcal} ккал`, action: `selectMenuDate('${dateKey}');state.menuMeal='${mealName}';go('WF-03')` });
+              }
+            });
+          });
         });
       }
 
       return `
         <div class="breadcrumbs"><button onclick="go('WF-01')">Главная</button> / <span>Поиск по сайту</span></div>
-        <h1 class="page-title">Поиск по сайту (IA-15)</h1>
+        <h1 class="page-title">Поиск по сайту</h1>
         <form onsubmit="event.preventDefault();state.globalQuery=this.q.value;render();" style="display:flex;gap:8px;margin-bottom:14px;">
-          <input class="input" name="q" value="${escapeHtml(state.globalQuery)}" placeholder="Например: Устав, Иванова, борщ...">
+          <input class="input" name="q" value="${escapeHtml(state.globalQuery)}" placeholder="Например: обед, алгебра, Устав, Иванова, борщ...">
           <button class="btn btn-primary" type="submit">Найти</button>
         </form>
         ${!q ? `<p class="page-lead">Введите запрос для поиска по учителям, документам и меню столовой.</p>` : hits.length === 0 ? `
           <div class="card" style="text-align:center;padding:24px;">
-            <span class="badge badge-info">IA-16 / ST-02: Пустой результат</span>
+            <span class="badge badge-info">Ничего не найдено</span>
             <h3 style="margin:8px 0 4px;">По запросу «${escapeHtml(state.globalQuery)}» ничего не найдено</h3>
             <p style="color:var(--text-muted);font-size:13px;">Проверьте опечатки или перейдите в один из основных разделов.</p>
             <button class="btn btn-primary btn-sm" onclick="state.globalQuery='';render();">Очистить поиск</button>
@@ -1959,7 +2177,7 @@
     function renderIA17() {
       return `
         <div class="card" style="max-width:560px;margin:20px auto;text-align:center;padding:28px 20px;">
-          <span class="badge badge-danger" style="margin-bottom:8px;">ST-03b / IA-17: Ошибка 404</span>
+          <span class="badge badge-danger" style="margin-bottom:8px;">Ошибка 404</span>
           <h1 class="page-title">Страница не найдена (404)</h1>
           <p style="color:var(--text-muted);">Возможно, ссылка устарела или в адресе допущена опечатка. Воспользуйтесь поиском или выберите раздел ниже.</p>
           <div class="grid-2" style="margin-top:16px;">
@@ -2148,16 +2366,63 @@
 
         frame.innerHTML = `
           ${renderHeader()}
-          <main class="site-main">${body}</main>
-          ${renderFooter()}
+          <div class="mobile-scroll-wrap">
+            <main class="site-main">${body}</main>
+            ${renderFooter()}
+          </div>
           ${renderMobileBottomNav()}
           ${renderMobileDrawer()}
           ${renderTeacherModal()}
           ${renderDocModal()}
+          ${renderPolicyModal()}
         `;
       }
       renderToastOnly();
       updateBadge();
+    }
+
+    function startTask(taskId) {
+      state.protoSection = "screens";
+      state.mobileMenuOpen = false;
+      state.modalTeacher = null;
+      state.modalDoc = null;
+      state.modalPolicy = false;
+      if (taskId === "T-01") {
+        setViewport("mobile");
+        state.menuDate = "2026-11-19";
+        state.menuMeal = "Обед";
+        state.menuGrade = "5-11";
+        state.allergens = [];
+        go("WF-01", "Задание T-01");
+      } else if (taskId === "T-02") {
+        setViewport("desktop");
+        state.docSearch = "";
+        state.docCat = "Все";
+        state.docOnlyEcp = false;
+        go("WF-01", "Задание T-02");
+      } else if (taskId === "T-03") {
+        setViewport("desktop");
+        state.schedClass = "9А";
+        state.schedDay = "Чт";
+        state.teacherSearch = "";
+        state.teacherSubject = "Все";
+        go("WF-01", "Задание T-03");
+      } else if (taskId === "T-04") {
+        setViewport("desktop");
+        state.formSuccess = false;
+        state.form = {
+          name: "Ковалёв Михаил Сергеевич",
+          email: "kovalev.m@",
+          phone: "+7 (902) 123-45-67",
+          topic: "Организация горячего питания",
+          message: "Прошу разъяснить порядок подачи заявления на льготное питание для ученика 1 класса.",
+          consent: false,
+          savedAt: "14:32"
+        };
+        state.formErrors = {};
+        state.formTouched = {};
+        go("WF-10", "Задание T-04");
+      }
     }
 
     // URL hash support for direct view-only entry points (no edit rights required)
@@ -2166,6 +2431,8 @@
       if (!h) return;
       const params = new URLSearchParams(h);
       if (params.get("embed") === "1") document.body.classList.add("embed-mode");
+      if (params.get("test") === "1") toggleTestMode(true);
+      if (params.get("task")) startTask(params.get("task"));
       if (params.get("vp") === "mobile") setViewport("mobile");
       if (params.get("vp") === "desktop") setViewport("desktop");
       if (params.get("sec")) state.protoSection = params.get("sec");
@@ -2214,8 +2481,12 @@
         state.mobileMenuOpen = false;
         state.modalTeacher = null;
         state.modalDoc = null;
+        state.modalPolicy = false;
         state.activeState = "Норма";
         render();
+      } else if (e.altKey && (e.key === "m" || e.key === "M" || e.key === "ь" || e.key === "Ь")) {
+        e.preventDefault();
+        toggleTestMode(!state.testMode);
       }
     });
 
